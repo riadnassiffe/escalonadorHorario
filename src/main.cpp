@@ -47,7 +47,15 @@
  * @param argv Vetor contendo os argumentos passados.
  * @return Código de saída da execução (0 para sucesso, diferente de zero em caso de erro).
  */
+#ifdef _WIN32
+void attachParentConsoleIfAny();
+#endif
+
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+    // Executável GUI (subsistema WINDOWS): reconecta ao console do terminal quando houver argumentos.
+    if (argc > 1) attachParentConsoleIfAny();
+#endif
     // Ajuda via Linha de Comando
     if (argc > 1 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
         std::cout << "Uso: " << argv[0] << " [OPÇÕES] [ARQUIVO.json]\n\n"

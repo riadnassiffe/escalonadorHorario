@@ -8,3 +8,5 @@ html/
 *.mps
 __pycache__/
 CMakeUserPresets.json
+build-win-mingw/
+dist/

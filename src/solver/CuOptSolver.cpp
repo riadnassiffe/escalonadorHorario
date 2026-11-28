@@ -11,7 +11,29 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+// Camada de compatibilidade POSIX -> Win32 para carregamento dinâmico e pipes.
+#define RTLD_LAZY 0
+#define RTLD_LOCAL 0
+static inline void* dlopen(const char* path, int) { return reinterpret_cast<void*>(LoadLibraryA(path)); }
+static inline void* dlsym(void* h, const char* sym) {
+    return reinterpret_cast<void*>(GetProcAddress(reinterpret_cast<HMODULE>(h), sym));
+}
+static inline int dlclose(void* h) { return FreeLibrary(reinterpret_cast<HMODULE>(h)) ? 0 : 1; }
+#define popen _popen
+#define pclose _pclose
+#define CUOPT_NULL_REDIRECT "2>NUL"
+#else
 #include <dlfcn.h>
+#define CUOPT_NULL_REDIRECT "2>/dev/null"
+#endif
 #include <fstream>
 #include <iomanip>
 #include <string>
@@ -107,7 +129,7 @@ bool exportMilpProblemToMps(const detail::MilpProblem& milp, const std::string& 
  */
 std::string detectNvidiaGpuMetadata() {
     std::string info;
-    FILE* pipe = popen("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits 2>/dev/null", "r");
+    FILE* pipe = popen("nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits " CUOPT_NULL_REDIRECT, "r");
     if (pipe) {
         char buffer[256];
         if (fgets(buffer, sizeof(buffer), pipe)) {
@@ -186,6 +208,10 @@ struct CuOptDynLib {
         const char* custom_path = std::getenv("CUOPT_LIB_PATH");
         std::vector<std::string> paths;
         if (custom_path) paths.push_back(custom_path);
+#ifdef _WIN32
+        paths.push_back("cuopt.dll");
+        paths.push_back("libcuopt.dll");
+#endif
         paths.push_back("libcuopt.so");
         paths.push_back("libcuopt.so.1");
         paths.push_back("/usr/local/cuda/lib64/libcuopt.so");

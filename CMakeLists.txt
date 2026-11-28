@@ -12,6 +12,14 @@ if(MSVC)
     add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
+if(MINGW)
+    # Objetos grandes (OR-Tools/protobuf) excedem o limite padrão de seções do formato PE/COFF
+    add_compile_options(-Wa,-mbig-obj)
+    add_compile_definitions(NOMINMAX)
+    # Runtime GCC estático: evita depender de libgcc/libstdc++/winpthread DLLs externas
+    add_link_options(-static-libgcc -static-libstdc++)
+endif()
+
 find_package(ortools REQUIRED)
 find_package(highs QUIET)
 find_package(scip QUIET)
@@ -21,7 +29,7 @@ find_package(nlohmann_json REQUIRED)
 if(TARGET boost::boost)
     get_target_property(_boost_libs boost::boost INTERFACE_LINK_LIBRARIES)
     if(_boost_libs)
-        list(FILTER _boost_libs EXCLUDE REGEX ".*exec_monitor.*")
+        list(FILTER _boost_libs EXCLUDE REGEX ".*(exec_monitor|unit_test_framework).*")
         set_target_properties(boost::boost PROPERTIES INTERFACE_LINK_LIBRARIES "${_boost_libs}")
     endif()
 endif()
@@ -151,6 +159,10 @@ if(BUILD_DESKTOP_GUI)
     )
 
     add_executable(escalonadorHorarios ${UI_SOURCES} ${UI_HEADERS})
+    if(WIN32)
+        target_sources(escalonadorHorarios PRIVATE src/win_console.cpp)
+        set_target_properties(escalonadorHorarios PROPERTIES WIN32_EXECUTABLE ON)
+    endif()
     target_link_libraries(escalonadorHorarios PRIVATE
         scheduler_core
         Qt6::Core

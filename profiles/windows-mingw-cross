@@ -1,0 +1,40 @@
+# Perfil de host Conan para compilação cruzada Linux -> Windows x64 com MinGW-w64 (GCC)
+# Usado por scripts/windows-cross/build.sh dentro do container Fedora.
+[settings]
+os=Windows
+arch=x86_64
+compiler=gcc
+compiler.version=15
+compiler.libcxx=libstdc++11
+compiler.threads=posix
+compiler.exception=seh
+compiler.cppstd=20
+# SCIP (amplmp) inclui <numbers> com literais __float128 (Q), que exigem extensões GNU
+scip/*:compiler.cppstd=gnu20
+build_type=Release
+
+[options]
+*:shared=False
+# Boost.Stacktrace não empacota corretamente com MinGW no recipe do Conan Center
+boost/*:without_stacktrace=True
+
+[buildenv]
+CC=x86_64-w64-mingw32-gcc
+CXX=x86_64-w64-mingw32-g++
+LD=x86_64-w64-mingw32-ld
+AR=x86_64-w64-mingw32-ar
+RANLIB=x86_64-w64-mingw32-ranlib
+STRIP=x86_64-w64-mingw32-strip
+RC=x86_64-w64-mingw32-windres
+NM=x86_64-w64-mingw32-nm
+OBJDUMP=x86_64-w64-mingw32-objdump
+DLLTOOL=x86_64-w64-mingw32-dlltool
+
+[conf]
+tools.build:compiler_executables={"c": "x86_64-w64-mingw32-gcc", "cpp": "x86_64-w64-mingw32-g++", "rc": "x86_64-w64-mingw32-windres"}
+tools.build:cxxflags=["-Wa,-mbig-obj"]
+or-tools/*:tools.build:cxxflags=["-Wa,-mbig-obj", "-D_USE_MATH_DEFINES"]
+tools.build:cflags=["-Wa,-mbig-obj"]
+tools.cmake.cmaketoolchain:generator=Ninja
+tools.cmake.cmaketoolchain:system_name=Windows
+tools.cmake.cmaketoolchain:system_processor=AMD64
