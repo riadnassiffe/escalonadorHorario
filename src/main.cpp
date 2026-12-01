@@ -524,7 +524,7 @@ int main(int argc, char* argv[]) {
     // Modo Interface Gráfica Qt
     QApplication app(argc, argv);
     app.setApplicationName("EscalonadoEscalonador_de_horario");
-    app.setApplicationDisplayName("Escalonador Inteligente de Horários - Google OR-Tools CP-SAT");
+    //app.setApplicationDisplayName("Escalonador Inteligente de Horários");
     app.setOrganizationName("EscalonadoEscalonador_de_horario");
     app.setApplicationVersion("1.0.0");
 

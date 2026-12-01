@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+      allowedHosts: ['rekindle-detached-undergrad.ngrok-free.dev'],
     port: 5173,
     proxy: {
       "/api": {
