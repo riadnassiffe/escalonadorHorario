@@ -1,0 +1,23 @@
+{
+  "defaultProjectName": "Nova Grade 2026",
+  "newProjectTitle": "Novo Projeto / Cenário Acadêmico",
+  "namePlaceholder": "Ex: Ensino Médio 2026 - 1º Semestre",
+  "loadExample": "Carregar cenário padrão",
+  "createProject": "Criar Projeto",
+  "importJson": "Importar JSON",
+  "loadingProjects": "Carregando projetos...",
+  "emptyProjects": "Nenhum projeto criado ainda.",
+  "academicYear": "Ano Letivo: {{year}}",
+  "counts": {
+    "professors": "{{count}} profs",
+    "classes": "{{count}} turmas",
+    "rooms": "{{count}} salas",
+    "subjects": "{{count}} disc."
+  },
+  "profEdit": {
+    "allowed": "Edição Professores: Liberada",
+    "locked": "Edição Professores: Bloqueada"
+  },
+  "openWorkspace": "Abrir Workspace",
+  "confirmDelete": "Excluir projeto \"{{name}}\"?"
+}

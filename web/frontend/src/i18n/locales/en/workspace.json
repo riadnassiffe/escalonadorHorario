@@ -1,0 +1,30 @@
+{
+  "academicYear": "Academic Year {{year}}",
+  "optimizeBtn": "OPTIMIZE TIMETABLE",
+  "versionActive": "(Active)",
+  "optimizing": "Optimizing ({{algorithm}}): {{message}}",
+  "tabs": {
+    "timetable": "📅 Timetable",
+    "professors": "👨‍🏫 Professors ({{count}})",
+    "classes": "🎓 Classes ({{count}})",
+    "rooms": "🏢 Rooms ({{count}})",
+    "subjects": "📚 Subjects ({{count}})",
+    "config": "⚙️ Parameters",
+    "logs": "🧾 Logs & Diagnostics"
+  },
+  "kpi": {
+    "solverStatus": "Solver Status",
+    "time": "Time",
+    "allocatedLessons": "Allocated Lessons",
+    "profGaps": "Prof. Gaps (J)",
+    "profDays": "Prof. Days (D)",
+    "dayPref": "Day Pref. (W)",
+    "conflicts": "Conflicts",
+    "lesson_one": "{{count}} lesson",
+    "lesson_other": "{{count}} lessons"
+  },
+  "export": {
+    "htmlSuffix": "timetable.html",
+    "csvSuffix": "timetable.csv"
+  }
+}

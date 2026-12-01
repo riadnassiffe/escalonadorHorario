@@ -33,11 +33,26 @@ std::string dayToLongString(DayOfWeek day) {
 }
 
 DayOfWeek stringToDay(const std::string& str) {
-    if (str == "SEG" || str == "seg" || str == "Segunda" || str == "Segunda-feira") return DayOfWeek::SEG;
-    if (str == "TER" || str == "ter" || str == "Terca" || str == "Terça" || str == "Terça-feira") return DayOfWeek::TER;
-    if (str == "QUA" || str == "qua" || str == "Quarta" || str == "Quarta-feira") return DayOfWeek::QUA;
-    if (str == "QUI" || str == "qui" || str == "Quinta" || str == "Quinta-feira") return DayOfWeek::QUI;
-    if (str == "SEX" || str == "sex" || str == "Sexta" || str == "Sexta-feira") return DayOfWeek::SEX;
+    if (str == "SEG" || str == "seg" || str == "Segunda" || str == "Segunda-feira" ||
+        str == "MON" || str == "mon" || str == "Mon" || str == "Monday" || str == "monday") {
+        return DayOfWeek::SEG;
+    }
+    if (str == "TER" || str == "ter" || str == "Terca" || str == "Terça" || str == "Terça-feira" ||
+        str == "TUE" || str == "tue" || str == "Tue" || str == "Tuesday" || str == "tuesday") {
+        return DayOfWeek::TER;
+    }
+    if (str == "QUA" || str == "qua" || str == "Quarta" || str == "Quarta-feira" ||
+        str == "WED" || str == "wed" || str == "Wed" || str == "Wednesday" || str == "wednesday") {
+        return DayOfWeek::QUA;
+    }
+    if (str == "QUI" || str == "qui" || str == "Quinta" || str == "Quinta-feira" ||
+        str == "THU" || str == "thu" || str == "Thu" || str == "Thursday" || str == "thursday") {
+        return DayOfWeek::QUI;
+    }
+    if (str == "SEX" || str == "sex" || str == "Sexta" || str == "Sexta-feira" ||
+        str == "FRI" || str == "fri" || str == "Fri" || str == "Friday" || str == "friday") {
+        return DayOfWeek::SEX;
+    }
     return DayOfWeek::SEG;
 }
 
@@ -63,10 +78,23 @@ std::string shiftToString(ShiftType shift) {
 }
 
 ShiftType stringToShift(const std::string& str) {
-    if (str == "MANHA" || str == "Manhã" || str == "manha") return ShiftType::MANHA;
-    if (str == "TARDE" || str == "Tarde" || str == "tarde") return ShiftType::TARDE;
-    if (str == "NOITE" || str == "Noite" || str == "noite") return ShiftType::NOITE;
-    if (str == "INTEGRAL" || str == "Integral" || str == "integral") return ShiftType::INTEGRAL;
+    if (str == "MANHA" || str == "Manhã" || str == "manha" ||
+        str == "MORNING" || str == "Morning" || str == "morning") {
+        return ShiftType::MANHA;
+    }
+    if (str == "TARDE" || str == "Tarde" || str == "tarde" ||
+        str == "AFTERNOON" || str == "Afternoon" || str == "afternoon") {
+        return ShiftType::TARDE;
+    }
+    if (str == "NOITE" || str == "Noite" || str == "noite" ||
+        str == "EVENING" || str == "Evening" || str == "evening" ||
+        str == "NIGHT" || str == "Night" || str == "night") {
+        return ShiftType::NOITE;
+    }
+    if (str == "INTEGRAL" || str == "Integral" || str == "integral" ||
+        str == "FULL_TIME" || str == "Full-time" || str == "full-time") {
+        return ShiftType::INTEGRAL;
+    }
     return ShiftType::MANHA;
 }
 

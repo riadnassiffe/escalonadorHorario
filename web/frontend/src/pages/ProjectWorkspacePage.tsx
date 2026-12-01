@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -30,6 +31,7 @@ import type { DomainSnapshot } from "../domain/conflictEngine";
 import { useUiStore } from "../store/uiStore";
 import type { OptimizationJob } from "../types";
 import { KpiBanner } from "../components/layout/KpiBanner";
+import { LanguageSwitcher } from "../components/common/LanguageSwitcher";
 import { TimetableView } from "../components/timetable/TimetableView";
 import { ProfessoresTab } from "../components/entities/ProfessoresTab";
 import { TurmasTab } from "../components/entities/TurmasTab";
@@ -40,10 +42,11 @@ import { OptimizeModal } from "../components/optimization/OptimizeModal";
 import { DiagnosticsLogsTab } from "../components/logs/DiagnosticsLogsTab";
 
 export function ProjectWorkspacePage() {
+  const { t } = useTranslation(["workspace", "common"]);
   const { projectId = "" } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { activeTab, setActiveTab, darkMode, toggleDarkMode } = useUiStore();
+  const { activeTab, setActiveTab, darkMode, toggleDarkMode, language } = useUiStore();
   const invalidateAll = useInvalidateWorkspace(projectId);
 
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
@@ -124,13 +127,13 @@ export function ProjectWorkspacePage() {
   };
 
   const tabs: Array<{ id: typeof activeTab; label: string }> = [
-    { id: "grade", label: "📅 Grade Horária" },
-    { id: "professores", label: `👨‍🏫 Professores (${professores.length})` },
-    { id: "turmas", label: `🎓 Turmas (${turmas.length})` },
-    { id: "salas", label: `🏢 Salas (${salas.length})` },
-    { id: "disciplinas", label: `📚 Disciplinas (${disciplinas.length})` },
-    { id: "config", label: "⚙️ Parâmetros" },
-    { id: "logs", label: "🧾 Logs & Diagnóstico" },
+    { id: "grade", label: t("tabs.timetable") },
+    { id: "professores", label: t("tabs.professors", { count: professores.length }) },
+    { id: "turmas", label: t("tabs.classes", { count: turmas.length }) },
+    { id: "salas", label: t("tabs.rooms", { count: salas.length }) },
+    { id: "disciplinas", label: t("tabs.subjects", { count: disciplinas.length }) },
+    { id: "config", label: t("tabs.config") },
+    { id: "logs", label: t("tabs.logs") },
   ];
 
   const liveRatio = streamEvent?.ratio ?? activeJob?.progress_ratio ?? 0;
@@ -147,8 +150,8 @@ export function ProjectWorkspacePage() {
             </button>
             <img src="/app_icon.svg" alt="Logo" className="h-7 w-7" />
             <div>
-              <h1 className="text-sm font-bold leading-tight">{project?.name || "Carregando..."}</h1>
-              <span className="text-[11px] text-slate-500">Ano Letivo {project?.academic_year}</span>
+              <h1 className="text-sm font-bold leading-tight">{project?.name || t("loading", { ns: "common" })}</h1>
+              <span className="text-[11px] text-slate-500">{t("academicYear", { year: project?.academic_year })}</span>
             </div>
           </div>
 
@@ -157,7 +160,7 @@ export function ProjectWorkspacePage() {
               onClick={() => setShowOptimizeModal(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 font-bold text-white shadow-xs hover:bg-blue-700"
             >
-              <Zap className="h-4 w-4" /> OTIMIZAR GRADE
+              <Zap className="h-4 w-4" /> {t("optimizeBtn")}
             </button>
 
             {versions.length > 0 && (
@@ -168,7 +171,7 @@ export function ProjectWorkspacePage() {
               >
                 {versions.map((v) => (
                   <option key={v.id} value={v.id}>
-                    v{v.version_number} — {v.label} {v.is_active ? "(Ativa)" : ""}
+                    v{v.version_number} — {v.label} {v.is_active ? t("versionActive") : ""}
                   </option>
                 ))}
               </select>
@@ -182,17 +185,18 @@ export function ProjectWorkspacePage() {
               <Download className="h-3.5 w-3.5" /> JSON
             </button>
             <button
-              onClick={() => apiDownload(`/projects/${projectId}/export/html`, `${project?.name || "grade"}.html`)}
+              onClick={() => apiDownload(`/projects/${projectId}/export/html?lang=${encodeURIComponent(language)}`, `${project?.name || "schedule"}_${t("export.htmlSuffix")}`)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
             >
               <FileCode2 className="h-3.5 w-3.5" /> HTML
             </button>
             <button
-              onClick={() => apiDownload(`/projects/${projectId}/export/csv`, `${project?.name || "grade"}.csv`)}
+              onClick={() => apiDownload(`/projects/${projectId}/export/csv?lang=${encodeURIComponent(language)}`, `${project?.name || "schedule"}_${t("export.csvSuffix")}`)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" /> CSV
             </button>
+            <LanguageSwitcher />
             <button onClick={toggleDarkMode} className="rounded-lg border border-slate-300 p-1.5 dark:border-slate-700">
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -205,7 +209,7 @@ export function ProjectWorkspacePage() {
           <div className="flex items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-900 dark:bg-blue-950/40">
             <div className="flex-1">
               <div className="flex items-center justify-between text-xs font-semibold text-blue-900 dark:text-blue-200">
-                <span>Otimizando ({activeJob.algorithm}): {liveMessage}</span>
+                <span>{t("optimizing", { algorithm: activeJob.algorithm, message: liveMessage })}</span>
                 <span>{Math.round(liveRatio * 100)}%</span>
               </div>
               <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-blue-200 dark:bg-blue-900">
@@ -216,7 +220,7 @@ export function ProjectWorkspacePage() {
               onClick={() => cancelJobMutation.mutate(activeJob.id)}
               className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
             >
-              <Square className="h-3.5 w-3.5" /> Cancelar
+              <Square className="h-3.5 w-3.5" /> {t("cancel", { ns: "common" })}
             </button>
           </div>
         )}

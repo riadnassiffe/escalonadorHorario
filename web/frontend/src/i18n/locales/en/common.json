@@ -1,0 +1,24 @@
+{
+  "appTitle": "School Timetable Planner",
+  "loading": "Loading...",
+  "cancel": "Cancel",
+  "save": "Save",
+  "logout": "Sign Out",
+  "changePassword": "Change Password",
+  "language": "Language",
+  "languageNames": {
+    "en": "English",
+    "pt-BR": "Português (BR)"
+  },
+  "errors": {
+    "http": "HTTP Error {{status}}",
+    "download": "Failed to download file ({{status}})"
+  },
+  "status": {
+    "OPTIMAL": "OPTIMAL",
+    "FEASIBLE": "FEASIBLE",
+    "INFEASIBLE": "INFEASIBLE",
+    "DADOS_INVALIDOS": "INVALID DATA",
+    "NAO_EXECUTADO": "NOT RUN"
+  }
+}

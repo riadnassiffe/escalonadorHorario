@@ -1,0 +1,24 @@
+{
+  "appTitle": "Escalonador Inteligente de Horários",
+  "loading": "Carregando...",
+  "cancel": "Cancelar",
+  "save": "Salvar",
+  "logout": "Sair",
+  "changePassword": "Alterar Senha",
+  "language": "Idioma",
+  "languageNames": {
+    "en": "English",
+    "pt-BR": "Português (BR)"
+  },
+  "errors": {
+    "http": "Erro HTTP {{status}}",
+    "download": "Falha ao baixar arquivo ({{status}})"
+  },
+  "status": {
+    "OPTIMAL": "OPTIMAL",
+    "FEASIBLE": "FEASIBLE",
+    "INFEASIBLE": "INFEASIBLE",
+    "DADOS_INVALIDOS": "DADOS_INVALIDOS",
+    "NAO_EXECUTADO": "NAO_EXECUTADO"
+  }
+}

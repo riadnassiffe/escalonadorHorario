@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
 from app.core.database import SyncSessionLocal
+from app.i18n import normalize_locale
 from app.models.project import Project
 from app.models.timetable import AllocatedLessonModel, OptimizationJob, TimetableVersion
 from app.services.project_io import export_project_json_sync
@@ -84,12 +85,15 @@ def execute_optimization_job_sync(
             out_path = Path(tmpdir) / "output.json"
             in_path.write_text(json.dumps(project_data, ensure_ascii=False), encoding="utf-8")
 
+            lang = normalize_locale(cfg.get("_lang") or "en")
             cmd = [
                 solver_bin,
                 "--input",
                 str(in_path),
                 "--output",
                 str(out_path),
+                "--lang",
+                lang,
                 "--progress-jsonl",
                 "--algorithm",
                 str(algo),

@@ -53,6 +53,7 @@ set(CORE_SOURCES
     src/solver/HighsSolver.cpp
     src/solver/CuOptSolver.cpp
     src/serialization/JsonSerialization.cpp
+    src/i18n/I18n.cpp
 )
 
 set(CORE_HEADERS
@@ -70,11 +71,28 @@ set(CORE_HEADERS
     include/solver/SolverCommon.h
     include/solver/MilpModel.h
     include/serialization/JsonSerialization.h
+    include/i18n/I18n.h
 )
 
-add_library(scheduler_core STATIC ${CORE_SOURCES} ${CORE_HEADERS})
+set(CORE_TRANSLATIONS_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/CoreTranslations.h")
+add_custom_command(
+    OUTPUT "${CORE_TRANSLATIONS_HEADER}"
+    COMMAND "${CMAKE_COMMAND}"
+        "-DIN_EN=${CMAKE_CURRENT_SOURCE_DIR}/translations/core_en.json"
+        "-DIN_PT_BR=${CMAKE_CURRENT_SOURCE_DIR}/translations/core_pt_BR.json"
+        "-DOUT_HEADER=${CORE_TRANSLATIONS_HEADER}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_core_translations.cmake"
+    DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/translations/core_en.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/translations/core_pt_BR.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_core_translations.cmake"
+    COMMENT "Embedding Core JSON translation catalogs into CoreTranslations.h"
+)
+
+add_library(scheduler_core STATIC ${CORE_SOURCES} ${CORE_HEADERS} "${CORE_TRANSLATIONS_HEADER}")
 
 target_include_directories(scheduler_core PUBLIC include)
+target_include_directories(scheduler_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 if(DEFINED highs_PACKAGE_FOLDER)
     target_include_directories(scheduler_core PUBLIC
@@ -134,12 +152,14 @@ if(BUILD_DESKTOP_GUI)
         src/ui/TableSearchSortBar.cpp
         src/ui/OptimizeDialog.cpp
         src/ui/ResponsiveUi.cpp
+        src/ui/TranslationManager.cpp
         src/ui/MainWindow.cpp
     )
 
     set(UI_HEADERS
         include/ui/ModernTheme.h
         include/ui/ResponsiveUi.h
+        include/ui/TranslationManager.h
         include/ui/SmartTableWidgetItem.h
         include/ui/TableSearchSortBar.h
         include/ui/TimetableGridWidget.h
@@ -158,7 +178,7 @@ if(BUILD_DESKTOP_GUI)
         include/ui/MainWindow.h
     )
 
-    add_executable(escalonadorHorarios ${UI_SOURCES} ${UI_HEADERS})
+    add_executable(escalonadorHorarios ${UI_SOURCES} ${UI_HEADERS} translations/translations.qrc)
     if(WIN32)
         target_sources(escalonadorHorarios PRIVATE src/win_console.cpp)
         set_target_properties(escalonadorHorarios PROPERTIES WIN32_EXECUTABLE ON)

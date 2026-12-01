@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../i18n";
+import { useUiStore } from "../../store/uiStore";
 import { ProjectWorkspacePage } from "../ProjectWorkspacePage";
 
 vi.mock("../../api/client", () => ({
@@ -61,7 +63,12 @@ vi.mock("../../api/hooks", () => ({
 }));
 
 describe("ProjectWorkspacePage & global cursor styles", () => {
-  it("renders workspace action buttons without the Exemplo button", () => {
+  beforeEach(() => {
+    useUiStore.setState({ language: "en" });
+    void i18n.changeLanguage("en");
+  });
+
+  it("renders workspace action buttons without the Exemplo button and switches language", () => {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
@@ -76,10 +83,14 @@ describe("ProjectWorkspacePage & global cursor styles", () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByRole("button", { name: /OTIMIZAR GRADE/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /OPTIMIZE TIMETABLE/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /HTML/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /CSV/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Exemplo/i })).toBeNull();
+
+    const switcher = screen.getByLabelText("Language") as HTMLSelectElement;
+    fireEvent.change(switcher, { target: { value: "pt-BR" } });
+    expect(screen.getByRole("button", { name: /OTIMIZAR GRADE/i })).toBeTruthy();
   });
 
   it("defines pointer cursor for links/buttons and not-allowed for disabled buttons in index.css", async () => {

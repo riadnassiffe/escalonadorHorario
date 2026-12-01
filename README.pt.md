@@ -21,6 +21,7 @@ flowchart LR
 - [Requisitos do Sistema (`requisitos.md`)](requisitos.md) — Requisitos funcionais, não-funcionais e regras acadêmicas.
 - [Interface Gráfica Desktop (`ui.md`)](ui.md) — Detalhamento dos menus, temas, diálogos e visualização interativa em Qt 6.
 - [Plataforma Web (`web/README.md`)](web/README.md) — Guia de desenvolvimento local e implantação da versão Web.
+- [Roadmap de Internacionalização (`I18N_ROADMAP.md`)](I18N_ROADMAP.md) — Arquitetura de catálogos JSON, governança e plano das Fases 1–4.
 
 ---
 
@@ -335,6 +336,35 @@ Para instruções de desenvolvimento local (backend FastAPI + worker Celery + fr
 
 ---
 
+## 🌍 Internacionalização e Suporte a Idiomas (i18n)
+
+O sistema adota **Inglês (`en`)** como idioma base no código-fonte e oferece tradução para **Português do Brasil (`pt-BR`)**, com detecção automática do idioma do sistema/navegador e preservação integral das chaves JSON, banco de dados e enums canônicos (`SEG`..`SEX`, `MANHA`, `TEORICA`, `ANUAL`, etc.).
+
+### Como Alternar o Idioma
+- **Aplicação Desktop Qt 6 (`escalonadorHorarios`)**: utilize o menu **Exibir → Idioma** (`View → Language`) para troca instantânea em tempo de execução (preferência salva em `QSettings`) ou inicie via linha de comando com `--lang`:
+  ```bash
+  ./build/escalonadorHorarios --lang pt-BR
+  ./build/escalonadorHorarios --lang en
+  ```
+- **CLI Headless (`escalonador_solver_cli`)**: utilize a flag `--lang <en|pt-BR>` ou as variáveis de ambiente `SCHEDULER_LANG` / `LANG`.
+- **Plataforma Web (Frontend + Backend)**: utilize o seletor `EN` / `PT-BR` no cabeçalho (persistido em `localStorage`). O frontend envia o cabeçalho `Accept-Language` nas requisições à API e os endpoints de exportação (`/export/html` e `/export/csv`) também aceitam `?lang=en` ou `?lang=pt-BR`.
+
+### Catálogos JSON, Verificação e Novos Idiomas
+Todos os catálogos utilizam **JSON** (`translations/core_*.json` embutidos pelo CMake, `translations/desktop_*.json` via Qt `.qrc`, `web/frontend/src/i18n/locales/` e `web/backend/app/i18n/locales/`):
+```bash
+# Valida paridade de chaves (en <-> pt-BR), referências e trava contra regressões:
+python3 scripts/check_i18n.py
+
+# Exibe relatório do que ainda falta migrar nas Fases 2–4:
+python3 scripts/check_i18n.py --report
+
+# Gera esqueletos JSON em todas as camadas para adicionar um novo idioma (ex.: espanhol):
+python3 scripts/check_i18n.py --scaffold es
+```
+Consulte [`I18N_ROADMAP.md`](I18N_ROADMAP.md) e [`.agents/rules/i18n.md`](.agents/rules/i18n.md) para o detalhamento completo das fases e regras de desenvolvimento.
+
+---
+
 ## 🧪 Testes, Verificação e Documentação
 
 ```bash
@@ -351,6 +381,9 @@ cd web/backend && uv run pytest
 # 4. Testes e verificação de tipos do Frontend Web (React + Vitest):
 cd web/frontend && npm test && npm run typecheck
 
-# 5. Geração da documentação HTML da API C++ (opcional, requer Doxygen):
+# 5. Validação de paridade e regressão de internacionalização (i18n):
+python3 scripts/check_i18n.py
+
+# 6. Geração da documentação HTML da API C++ (opcional, requer Doxygen):
 doxygen Doxyfile
 ```

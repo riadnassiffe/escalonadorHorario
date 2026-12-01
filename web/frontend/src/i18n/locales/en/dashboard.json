@@ -1,0 +1,23 @@
+{
+  "defaultProjectName": "New Timetable 2026",
+  "newProjectTitle": "New Project / Academic Scenario",
+  "namePlaceholder": "e.g. High School 2026 - 1st Semester",
+  "loadExample": "Load default scenario",
+  "createProject": "Create Project",
+  "importJson": "Import JSON",
+  "loadingProjects": "Loading projects...",
+  "emptyProjects": "No projects created yet.",
+  "academicYear": "Academic Year: {{year}}",
+  "counts": {
+    "professors": "{{count}} profs",
+    "classes": "{{count}} classes",
+    "rooms": "{{count}} rooms",
+    "subjects": "{{count}} subj."
+  },
+  "profEdit": {
+    "allowed": "Professor Editing: Allowed",
+    "locked": "Professor Editing: Locked"
+  },
+  "openWorkspace": "Open Workspace",
+  "confirmDelete": "Delete project \"{{name}}\"?"
+}

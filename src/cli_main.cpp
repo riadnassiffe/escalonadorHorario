@@ -3,6 +3,7 @@
  * @brief Ponto de entrada headless (sem Qt) para execucao do solver via workers web (Celery).
  */
 
+#include "i18n/I18n.h"
 #include "model/InstitutionData.h"
 #include "model/OptimizationConfig.h"
 #include "serialization/JsonSerialization.h"
@@ -28,34 +29,30 @@ void handleSignal(int /*sig*/) {
 }
 
 void printHelp(const char* prog) {
-    std::cout << "Uso: " << prog << " --input <in.json> [--output <out.json>] [OPCOES]\n\n"
-              << "Opcoes:\n"
-              << "  --input <arquivo.json>       Arquivo JSON de entrada (obrigatorio)\n"
-              << "  --output <arquivo.json>      Arquivo JSON de saida com a grade gerada\n"
-              << "  --progress-jsonl             Emite eventos JSON Lines de progresso em stdout\n"
-              << "  --validate-only              Apenas executa Preprocessor::validarDados e sai\n"
-              << "  --algorithm <ALGO>           Sobrescreve algoritmo (CP_SAT, HIGHS, SCIP, CUOPT, GREEDY_HEURISTIC, MILP)\n"
-              << "  --time-limit <SEG>           Sobrescreve tempo limite em segundos\n"
-              << "  --max-memory <MB>            Sobrescreve limite de memoria RAM em MB\n"
-              << "  --help, -h                   Exibe esta ajuda\n";
+    std::cout << scheduler::i18n::trFmt("cli.help.usage", {prog})
+              << scheduler::i18n::tr("cli.help.options");
 }
 
 } // namespace
 
 int main(int argc, char* argv[]) {
+    scheduler::i18n::setLocale(scheduler::i18n::detectSystemLocale());
+
     std::string input_path;
     std::string output_path;
     bool progress_jsonl = false;
     bool validate_only = false;
+    bool show_help = false;
     std::string algorithm_override;
     double time_limit_override = -1.0;
     int max_memory_override = -1;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        if (arg == "--help" || arg == "-h") {
-            printHelp(argv[0]);
-            return 0;
+        if (arg == "--lang" && i + 1 < argc) {
+            scheduler::i18n::setLocale(scheduler::i18n::parseLocale(argv[++i]));
+        } else if (arg == "--help" || arg == "-h") {
+            show_help = true;
         } else if (arg == "--input" && i + 1 < argc) {
             input_path = argv[++i];
         } else if (arg == "--output" && i + 1 < argc) {
@@ -73,8 +70,13 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    if (show_help) {
+        printHelp(argv[0]);
+        return 0;
+    }
+
     if (input_path.empty()) {
-        std::cerr << "{\"type\":\"error\",\"message\":\"Parametro --input obrigatorio\"}\n";
+        std::cerr << nlohmann::json({{"type", "error"}, {"message", scheduler::i18n::tr("cli.error.missing_input")}}).dump() << "\n";
         return 3;
     }
 

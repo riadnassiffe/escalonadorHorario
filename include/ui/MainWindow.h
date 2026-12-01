@@ -22,6 +22,9 @@
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QCloseEvent>
+#include <QEvent>
+#include <QMenu>
+#include <QToolBar>
 #include <thread>
 
 namespace scheduler::ui {
@@ -56,6 +59,7 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
 private slots:
     /**
@@ -250,6 +254,7 @@ private:
                                 bool was_stopped,
                                 model::EscopoSemestreOtimizacao solved_scope);
     void updateOptimizationStatusBar();
+    void retranslateUi();
 
     model::InstitutionData data_;
     solver::ScheduleSolver solver_;
@@ -257,7 +262,39 @@ private:
     QTabWidget* tab_widget_{nullptr};
     TimetableView* timetable_view_{nullptr};
     ConfigWidget* config_widget_{nullptr};
+    QToolBar* main_toolbar_{nullptr};
     QToolButton* btn_optimize_{nullptr};
+    QToolButton* btn_new_{nullptr};
+    QToolButton* btn_open_{nullptr};
+    QToolButton* btn_save_{nullptr};
+    QToolButton* btn_example_{nullptr};
+    QToolButton* btn_export_html_{nullptr};
+    QToolButton* btn_export_csv_{nullptr};
+
+    QMenu* menu_file_{nullptr};
+    QMenu* menu_schedule_{nullptr};
+    QMenu* menu_view_{nullptr};
+    QMenu* menu_theme_{nullptr};
+    QMenu* menu_language_{nullptr};
+    QAction* act_new_{nullptr};
+    QAction* act_open_{nullptr};
+    QAction* act_save_{nullptr};
+    QAction* act_example_{nullptr};
+    QAction* act_export_html_{nullptr};
+    QAction* act_export_csv_{nullptr};
+    QAction* act_exit_{nullptr};
+    QAction* act_assign_manual_{nullptr};
+    QAction* act_pin_all_{nullptr};
+    QAction* act_unpin_all_{nullptr};
+    QAction* act_clear_all_{nullptr};
+    QAction* act_theme_sys_{nullptr};
+    QAction* act_theme_breeze_{nullptr};
+    QAction* act_theme_fusion_{nullptr};
+    QAction* act_theme_dark_{nullptr};
+    QAction* act_show_kpi_{nullptr};
+    QAction* act_lang_en_{nullptr};
+    QAction* act_lang_pt_br_{nullptr};
+
     QList<QWidget*> mutating_widgets_;
     QList<QAction*> mutating_actions_;
 
@@ -271,6 +308,13 @@ private:
 
     // KPI Banner Widgets
     QFrame* kpi_banner_card_{nullptr};
+    QLabel* lbl_kpi_status_title_{nullptr};
+    QLabel* lbl_kpi_tempo_title_{nullptr};
+    QLabel* lbl_kpi_aulas_title_{nullptr};
+    QLabel* lbl_kpi_janelas_title_{nullptr};
+    QLabel* lbl_kpi_dias_title_{nullptr};
+    QLabel* lbl_kpi_pref_dias_title_{nullptr};
+    QLabel* lbl_kpi_choques_title_{nullptr};
     QLabel* lbl_kpi_status_{nullptr};
     QLabel* lbl_kpi_tempo_{nullptr};
     QLabel* lbl_kpi_aulas_{nullptr};

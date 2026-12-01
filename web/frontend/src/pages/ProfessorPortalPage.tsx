@@ -24,6 +24,7 @@ import {
 import { ALL_DAYS, DAY_LABELS, DAY_SHORT_LABELS } from "../domain/time";
 import { useAuthStore } from "../store/authStore";
 import { useUiStore } from "../store/uiStore";
+import { LanguageSwitcher } from "../components/common/LanguageSwitcher";
 import type { DayOfWeek, ProfessorProfile, TimeSlot } from "../types";
 
 const SHIFTS: Array<{ key: "MANHA" | "TARDE" | "NOITE"; label: string }> = [
@@ -180,6 +181,7 @@ export function ProfessorPortalPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <button
               onClick={() => navigate("/change-password")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"

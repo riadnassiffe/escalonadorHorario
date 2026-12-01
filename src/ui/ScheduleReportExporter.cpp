@@ -4,6 +4,7 @@
  */
 
 #include "ui/ScheduleReportExporter.h"
+#include "i18n/I18n.h"
 #include <fstream>
 #include <sstream>
 #include <iomanip>
@@ -24,18 +25,19 @@ bool ScheduleReportExporter::exportarCsv(const std::string& filepath,
     try {
         std::ofstream ofs(filepath);
         if (!ofs.is_open()) {
-            err = "Não foi possível abrir o arquivo CSV para escrita: " + filepath;
+            err = i18n::trFmt("report.csv.open_error", {filepath});
             return false;
         }
 
-        ofs << "Aula_ID;Disciplina;Tipo;Regime;Semestre;Dia;Inicio;Fim;Duracao_Min;Professores;Turmas;Salas;Fixada\n";
+        const auto loc = i18n::currentLocale();
+        ofs << i18n::tr("report.csv.header", loc) << "\n";
         for (const auto& a : data.grade().alocacoes()) {
             ofs << a.aula_id << ";"
                 << a.disciplina_nome << ";"
                 << a.tipo << ";"
-                << a.regimeSemestreFormatado() << ";"
-                << (a.semestre_alocado == 3 ? "Ano Todo" : (a.semestre_alocado == 2 ? "2º Sem" : "1º Sem")) << ";"
-                << a.diaString() << ";"
+                << i18n::regimeSemesterLabel(a.regime, a.semestre, a.semestre_alocado, loc) << ";"
+                << i18n::semesterAllocatedLabel(a.semestre_alocado, loc) << ";"
+                << i18n::dayShortLabel(a.dia, loc) << ";"
                 << a.intervalo.startString() << ";"
                 << a.intervalo.endString() << ";"
                 << a.intervalo.durationMinutes() << ";";
@@ -64,7 +66,7 @@ bool ScheduleReportExporter::exportarCsv(const std::string& filepath,
             }
             ofs << ";";
 
-            ofs << (a.is_pinned ? "SIM" : "NAO") << "\n";
+            ofs << i18n::yesNoLabel(a.is_pinned, loc) << "\n";
         }
         return true;
     } catch (const std::exception& e) {
@@ -81,17 +83,21 @@ bool ScheduleReportExporter::exportarCsv(const std::string& filepath,
  */
 std::string ScheduleReportExporter::gerarTabelaHtmlTurma(const model::InstitutionData& data,
                                                         const model::Turma& turma) {
+    const auto loc = i18n::currentLocale();
     std::ostringstream ss;
     ss << "<div class='section-card'>\n";
-    ss << "  <h2>Turma: " << turma.nome() << " (" << turma.id() << ")</h2>\n";
-    ss << "  <p class='badge-info'>Turno: " << model::shiftToString(turma.turno())
-       << " | Sala Teórica Fixa: " << (turma.temSalaTeoricaPredefinida() ? turma.salaTeoricaId() : data.grade().salaTeoricaTurma(turma.id()))
+    ss << "  <h2>" << i18n::trFmt("report.html.class_prefix", {turma.nome(), turma.id()}, loc) << "</h2>\n";
+    const std::string fixed_room = turma.temSalaTeoricaPredefinida()
+        ? turma.salaTeoricaId()
+        : data.grade().salaTeoricaTurma(turma.id());
+    ss << "  <p class='badge-info'>"
+       << i18n::trFmt("report.html.class_meta", {i18n::shiftLabel(turma.turno(), loc), fixed_room}, loc)
        << "</p>\n";
 
     ss << "  <table class='timetable'>\n";
-    ss << "    <thead><tr><th>Horário</th>";
+    ss << "    <thead><tr><th>" << i18n::tr("report.html.col.time", loc) << "</th>";
     for (auto d : model::allDays()) {
-        ss << "<th>" << model::dayToLongString(d) << "</th>";
+        ss << "<th>" << i18n::dayLongLabel(d, loc) << "</th>";
     }
     ss << "</tr></thead>\n";
     ss << "    <tbody>\n";
@@ -135,7 +141,9 @@ std::string ScheduleReportExporter::gerarTabelaHtmlTurma(const model::Institutio
 
             if (is_recess) {
                 int dur = e - s;
-                ss << "      <td class='recess-cell'>INTERVALO (" << dur << " min)</td>\n";
+                ss << "      <td class='recess-cell'>"
+                   << i18n::trFmt("report.html.break", {std::to_string(dur)}, loc)
+                   << "</td>\n";
             } else if (!turma.funcionaNoDia(d) || j_dia.slots_letivos.empty() || s < j_total.start_min || e > j_total.end_min) {
                 ss << "      <td class='off-cell' style='background:#f1f5f9; color:#94a3b8; text-align:center;'>—</td>\n";
             } else {
@@ -157,12 +165,14 @@ std::string ScheduleReportExporter::gerarTabelaHtmlTurma(const model::Institutio
                         }
 
                         std::string badge_cls = (a.regime == model::RegimeDisciplina::ANUAL) ? "badge-anual" : (a.semestre_alocado == 2 ? "badge-sem2" : "badge-sem1");
-                        std::string badge_str = "<span class='badge-regime " + badge_cls + "'>" + a.regimeSemestreFormatado() + "</span>";
+                        std::string badge_str = "<span class='badge-regime " + badge_cls + "'>" +
+                                                i18n::regimeSemesterLabel(a.regime, a.semestre, a.semestre_alocado, loc) +
+                                                "</span>";
 
                         cell_content = "<div class='lesson-card " + a.tipo + "'>" +
                                        "<b>" + a.disciplina_nome + "</b> " + badge_str + "<br>" +
                                        "<span class='prof-tag'>" + prof_names + "</span><br>" +
-                                       "<span class='room-tag'>Sala: " + sala_names + "</span>" +
+                                       "<span class='room-tag'>" + i18n::tr("report.html.card.room", loc) + sala_names + "</span>" +
                                        "</div>";
                         break;
                     }
@@ -187,19 +197,20 @@ std::string ScheduleReportExporter::gerarTabelaHtmlTurma(const model::Institutio
  */
 std::string ScheduleReportExporter::gerarTabelaHtmlProfessor(const model::InstitutionData& data,
                                                             const model::Professor& prof) {
+    const auto loc = i18n::currentLocale();
     std::ostringstream ss;
     ss << "<div class='section-card'>\n";
-    ss << "  <h2>Professor: " << prof.nome() << " (" << prof.id() << ")</h2>\n";
-    ss << "  <p class='badge-info'>Pesos por Dia: ";
+    ss << "  <h2>" << i18n::trFmt("report.html.prof_prefix", {prof.nome(), prof.id()}, loc) << "</h2>\n";
+    ss << "  <p class='badge-info'>" << i18n::tr("report.html.prof_weights", loc);
     for (auto d : model::allDays()) {
-        ss << model::dayToString(d) << "=" << prof.pesoDia(d) << " ";
+        ss << i18n::dayShortLabel(d, loc) << "=" << prof.pesoDia(d) << " ";
     }
     ss << "</p>\n";
 
     ss << "  <table class='timetable'>\n";
-    ss << "    <thead><tr><th>Horário</th>";
+    ss << "    <thead><tr><th>" << i18n::tr("report.html.col.time", loc) << "</th>";
     for (auto d : model::allDays()) {
-        ss << "<th>" << model::dayToLongString(d) << "</th>";
+        ss << "<th>" << i18n::dayLongLabel(d, loc) << "</th>";
     }
     ss << "</tr></thead>\n";
     ss << "    <tbody>\n";
@@ -235,12 +246,14 @@ std::string ScheduleReportExporter::gerarTabelaHtmlProfessor(const model::Instit
                     }
 
                     std::string badge_cls = (a.regime == model::RegimeDisciplina::ANUAL) ? "badge-anual" : (a.semestre_alocado == 2 ? "badge-sem2" : "badge-sem1");
-                    std::string badge_str = "<span class='badge-regime " + badge_cls + "'>" + a.regimeSemestreFormatado() + "</span>";
+                    std::string badge_str = "<span class='badge-regime " + badge_cls + "'>" +
+                                            i18n::regimeSemesterLabel(a.regime, a.semestre, a.semestre_alocado, loc) +
+                                            "</span>";
 
                     cell_content = "<div class='lesson-card " + a.tipo + "'>" +
                                    "<b>" + a.disciplina_nome + "</b> " + badge_str + "<br>" +
-                                   "<span class='turma-tag'>Turma: " + turma_names + "</span><br>" +
-                                   "<span class='room-tag'>Sala: " + sala_names + "</span>" +
+                                   "<span class='turma-tag'>" + i18n::tr("report.html.card.class", loc) + turma_names + "</span><br>" +
+                                   "<span class='room-tag'>" + i18n::tr("report.html.card.room", loc) + sala_names + "</span>" +
                                    "</div>";
                     break;
                 }
@@ -263,15 +276,18 @@ std::string ScheduleReportExporter::gerarTabelaHtmlProfessor(const model::Instit
  */
 std::string ScheduleReportExporter::gerarTabelaHtmlSala(const model::InstitutionData& data,
                                                        const model::Room& sala) {
+    const auto loc = i18n::currentLocale();
     std::ostringstream ss;
     ss << "<div class='section-card'>\n";
-    ss << "  <h2>Sala: " << sala.nome() << " (" << sala.id() << ")</h2>\n";
-    ss << "  <p class='badge-info'>Tipo: " << sala.tipo() << " | Capacidade: " << sala.capacidade() << " alunos</p>\n";
+    ss << "  <h2>" << i18n::trFmt("report.html.room_prefix", {sala.nome(), sala.id()}, loc) << "</h2>\n";
+    ss << "  <p class='badge-info'>"
+       << i18n::trFmt("report.html.room_meta", {i18n::roomTypeLabel(sala.tipo(), loc), std::to_string(sala.capacidade())}, loc)
+       << "</p>\n";
 
     ss << "  <table class='timetable'>\n";
-    ss << "    <thead><tr><th>Horário</th>";
+    ss << "    <thead><tr><th>" << i18n::tr("report.html.col.time", loc) << "</th>";
     for (auto d : model::allDays()) {
-        ss << "<th>" << model::dayToLongString(d) << "</th>";
+        ss << "<th>" << i18n::dayLongLabel(d, loc) << "</th>";
     }
     ss << "</tr></thead>\n";
     ss << "    <tbody>\n";
@@ -307,11 +323,13 @@ std::string ScheduleReportExporter::gerarTabelaHtmlSala(const model::Institution
                     }
 
                     std::string badge_cls = (a.regime == model::RegimeDisciplina::ANUAL) ? "badge-anual" : (a.semestre_alocado == 2 ? "badge-sem2" : "badge-sem1");
-                    std::string badge_str = "<span class='badge-regime " + badge_cls + "'>" + a.regimeSemestreFormatado() + "</span>";
+                    std::string badge_str = "<span class='badge-regime " + badge_cls + "'>" +
+                                            i18n::regimeSemesterLabel(a.regime, a.semestre, a.semestre_alocado, loc) +
+                                            "</span>";
 
                     cell_content = "<div class='lesson-card " + a.tipo + "'>" +
                                    "<b>" + a.disciplina_nome + "</b> " + badge_str + "<br>" +
-                                   "<span class='turma-tag'>Turma: " + turma_names + "</span><br>" +
+                                   "<span class='turma-tag'>" + i18n::tr("report.html.card.class", loc) + turma_names + "</span><br>" +
                                    "<span class='prof-tag'>" + prof_names + "</span>" +
                                    "</div>";
                     break;
@@ -338,20 +356,21 @@ bool ScheduleReportExporter::exportarHtml(const std::string& filepath,
                                           const model::InstitutionData& data,
                                           std::string& err) {
     try {
+        const auto loc = i18n::currentLocale();
         std::ofstream ofs(filepath);
         if (!ofs.is_open()) {
-            err = "Não foi possível abrir o arquivo HTML para escrita: " + filepath;
+            err = i18n::trFmt("report.html.open_error", {filepath}, loc);
             return false;
         }
 
         const auto& stats = data.grade().estatisticas();
 
         ofs << "<!DOCTYPE html>\n"
-            << "<html lang='pt-BR'>\n"
+            << "<html lang='" << i18n::localeCode(loc) << "'>\n"
             << "<head>\n"
             << "  <meta charset='UTF-8'>\n"
             << "  <meta name='viewport' content='width=device-width, initial-scale=1.0'>\n"
-            << "  <title>Relatório da Grade de Horários - CP-SAT</title>\n"
+            << "  <title>" << i18n::tr("report.html.title", loc) << "</title>\n"
             << "  <style>\n"
             << "    :root {\n"
             << "      --primary: #2563eb;\n"
@@ -395,15 +414,15 @@ bool ScheduleReportExporter::exportarHtml(const std::string& filepath,
             << "</head>\n"
             << "<body>\n"
             << "  <div class='header-panel'>\n"
-            << "    <h1>Relatório Oficial da Grade de Horários</h1>\n"
-            << "    <p style='color:var(--text-muted); margin-bottom:0;'>Otimização com Google OR-Tools CP-SAT | Granularidade de 5 minutos</p>\n"
+            << "    <h1>" << i18n::tr("report.html.heading", loc) << "</h1>\n"
+            << "    <p style='color:var(--text-muted); margin-bottom:0;'>" << i18n::tr("report.html.subtitle", loc) << "</p>\n"
             << "    <div class='kpi-grid'>\n"
-            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.status << "</div><div class='kpi-lbl'>Status do Solver</div></div>\n"
-            << "      <div class='kpi-card'><div class='kpi-val'>" << model::formatDurationMs(stats.tempo_execucao_ms) << "</div><div class='kpi-lbl'>Tempo de Execução</div></div>\n"
-            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.total_aulas_alocadas << " / " << stats.total_aulas_esperadas << "</div><div class='kpi-lbl'>Aulas Alocadas</div></div>\n"
-            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.penalidade_janelas_J << " min</div><div class='kpi-lbl'>Janelas Professores (J)</div></div>\n"
-            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.penalidade_dias_D << "</div><div class='kpi-lbl'>Dias Trabalhados (D)</div></div>\n"
-            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.penalidade_preferencia_dias_W << "</div><div class='kpi-lbl'>Penalidade Preferência Dias (W)</div></div>\n"
+            << "      <div class='kpi-card'><div class='kpi-val'>" << i18n::solverStatusLabel(stats.status, loc) << "</div><div class='kpi-lbl'>" << i18n::tr("report.html.kpi.status", loc) << "</div></div>\n"
+            << "      <div class='kpi-card'><div class='kpi-val'>" << model::formatDurationMs(stats.tempo_execucao_ms) << "</div><div class='kpi-lbl'>" << i18n::tr("report.html.kpi.time", loc) << "</div></div>\n"
+            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.total_aulas_alocadas << " / " << stats.total_aulas_esperadas << "</div><div class='kpi-lbl'>" << i18n::tr("report.html.kpi.allocated", loc) << "</div></div>\n"
+            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.penalidade_janelas_J << " min</div><div class='kpi-lbl'>" << i18n::tr("report.html.kpi.gaps", loc) << "</div></div>\n"
+            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.penalidade_dias_D << "</div><div class='kpi-lbl'>" << i18n::tr("report.html.kpi.days", loc) << "</div></div>\n"
+            << "      <div class='kpi-card'><div class='kpi-val'>" << stats.penalidade_preferencia_dias_W << "</div><div class='kpi-lbl'>" << i18n::tr("report.html.kpi.day_pref", loc) << "</div></div>\n"
             << "    </div>\n"
             << "  </div>\n";
 

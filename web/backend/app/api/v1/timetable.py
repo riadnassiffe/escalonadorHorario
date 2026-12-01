@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.deps import get_project_for_user
 from app.core.database import get_db
 from app.core.security import require_roles
+from app.i18n import get_request_locale, t
 from app.models.academic import DisciplinaModel
 from app.models.auth import User
 from app.models.project import Project
@@ -430,26 +431,37 @@ async def clear_timetable(
 
 
 @router.get("/export/csv")
-async def export_csv(project: Project = Depends(get_project_for_user), db: AsyncSession = Depends(get_db)):
+async def export_csv(
+    project: Project = Depends(get_project_for_user),
+    db: AsyncSession = Depends(get_db),
+    locale: str = Depends(get_request_locale),
+):
     snap, _ = await build_project_snapshot(db, project.id)
-    csv_text = export_csv_report(snap)
+    csv_text = export_csv_report(snap, locale=locale)
+    suffix = t("csv.filename_suffix", locale)
     return Response(
         content=csv_text.encode("utf-8"),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{project.name}_grade.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="{project.name}_{suffix}"'},
     )
 
 
 @router.get("/export/html")
-async def export_html(project: Project = Depends(get_project_for_user), db: AsyncSession = Depends(get_db)):
+async def export_html(
+    project: Project = Depends(get_project_for_user),
+    db: AsyncSession = Depends(get_db),
+    locale: str = Depends(get_request_locale),
+):
     snap, ver = await build_project_snapshot(db, project.id)
     html_text = export_html_report(
         project.name,
         snap,
         ver.estatisticas if ver else {},
         ver.salas_teoricas_designadas if ver else {},
+        locale=locale,
     )
+    suffix = t("html.filename_suffix", locale)
     return HTMLResponse(
         content=html_text,
-        headers={"Content-Disposition": f'attachment; filename="{project.name}_grade.html"'},
+        headers={"Content-Disposition": f'attachment; filename="{project.name}_{suffix}"'},
     )

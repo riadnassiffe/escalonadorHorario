@@ -1,0 +1,30 @@
+{
+  "academicYear": "Ano Letivo {{year}}",
+  "optimizeBtn": "OTIMIZAR GRADE",
+  "versionActive": "(Ativa)",
+  "optimizing": "Otimizando ({{algorithm}}): {{message}}",
+  "tabs": {
+    "timetable": "📅 Grade Horária",
+    "professors": "👨‍🏫 Professores ({{count}})",
+    "classes": "🎓 Turmas ({{count}})",
+    "rooms": "🏢 Salas ({{count}})",
+    "subjects": "📚 Disciplinas ({{count}})",
+    "config": "⚙️ Parâmetros",
+    "logs": "🧾 Logs & Diagnóstico"
+  },
+  "kpi": {
+    "solverStatus": "Status Solver",
+    "time": "Tempo",
+    "allocatedLessons": "Aulas Alocadas",
+    "profGaps": "Janelas Profs (J)",
+    "profDays": "Dias Profs (D)",
+    "dayPref": "Pref. Dias (W)",
+    "conflicts": "Choques",
+    "lesson_one": "{{count}} aula",
+    "lesson_other": "{{count}} aulas"
+  },
+  "export": {
+    "htmlSuffix": "grade.html",
+    "csvSuffix": "grade.csv"
+  }
+}

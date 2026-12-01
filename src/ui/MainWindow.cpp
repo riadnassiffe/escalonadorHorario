@@ -13,6 +13,8 @@
 #include "ui/ScheduleReportExporter.h"
 #include "ui/ModernTheme.h"
 #include "ui/ResponsiveUi.h"
+#include "ui/TranslationManager.h"
+#include "i18n/I18n.h"
 #include "serialization/JsonSerialization.h"
 #include <QMenuBar>
 #include <QMenu>
@@ -95,9 +97,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     if (is_optimizing_) {
         auto resp = QMessageBox::question(
             this,
-            "Otimização em Andamento",
-            "Uma otimização ainda está sendo executada em segundo plano.\n\n"
-            "Deseja interromper a busca e fechar o aplicativo?",
+            tr("Optimization in Progress"),
+            tr("An optimization is still running in the background.\n\n"
+               "Do you want to stop the search and close the application?"),
             QMessageBox::Yes | QMessageBox::No,
             QMessageBox::No);
         if (resp != QMessageBox::Yes) {
@@ -105,7 +107,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
             return;
         }
         solver_.requestStop();
-        statusBar()->showMessage("Interrompendo otimização para encerrar...");
+        statusBar()->showMessage(tr("Stopping optimization to exit..."));
         QApplication::processEvents();
         if (solver_thread_.joinable()) {
             solver_thread_.join();
@@ -116,11 +118,18 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     event->accept();
 }
 
+void MainWindow::changeEvent(QEvent* event) {
+    if (event && event->type() == QEvent::LanguageChange) {
+        retranslateUi();
+    }
+    QMainWindow::changeEvent(event);
+}
+
 /**
  * @brief Inicializa e organiza os componentes visuais principais, abas e banners.
  */
 void MainWindow::setupUi() {
-    setWindowTitle("Escalonador Inteligente de Horários Escolares");
+    setWindowTitle(tr("School Timetable Planner"));
     setWindowIcon(ModernTheme::icon("app_icon"));
     setMinimumSize(780, 500);
 
@@ -148,7 +157,7 @@ void MainWindow::setupUi() {
         updateKpiBanner();
     });
     connect(timetable_view_, &TimetableView::lessonMoved, this, [this](const QString& aid, const QString& details) {
-        statusBar()->showMessage("Aula " + aid + " modificada na grade: " + details, 6000);
+        statusBar()->showMessage(tr("Lesson %1 modified in timetable: %2").arg(aid, details), 6000);
         updateKpiBanner();
         refreshProfessoresTable();
         refreshSalasTable();
@@ -156,13 +165,13 @@ void MainWindow::setupUi() {
     config_widget_ = new ConfigWidget(this);
     mutating_widgets_.append(config_widget_);
 
-    tab_widget_->addTab(timetable_view_, ModernTheme::icon("calendar"), "Grade Semanal");
-    tab_widget_->addTab(createProfessoresTab(), ModernTheme::icon("professor"), "Professores");
-    tab_widget_->addTab(createTurmasTab(), ModernTheme::icon("turma"), "Turmas & Jornadas");
-    tab_widget_->addTab(createSalasTab(), ModernTheme::icon("room"), "Salas & Laboratórios");
-    tab_widget_->addTab(createDisciplinasTab(), ModernTheme::icon("disciplina"), "Disciplinas");
-    tab_widget_->addTab(config_widget_, ModernTheme::icon("settings"), "Parâmetros da Otimização");
-    tab_widget_->addTab(createLogsTab(), ModernTheme::icon("logs"), "Diagnóstico & Logs");
+    tab_widget_->addTab(timetable_view_, ModernTheme::icon("calendar"), tr("Weekly Schedule"));
+    tab_widget_->addTab(createProfessoresTab(), ModernTheme::icon("professor"), tr("Professors"));
+    tab_widget_->addTab(createTurmasTab(), ModernTheme::icon("turma"), tr("Classes & Schedules"));
+    tab_widget_->addTab(createSalasTab(), ModernTheme::icon("room"), tr("Rooms & Labs"));
+    tab_widget_->addTab(createDisciplinasTab(), ModernTheme::icon("disciplina"), tr("Subjects"));
+    tab_widget_->addTab(config_widget_, ModernTheme::icon("settings"), tr("Optimization Parameters"));
+    tab_widget_->addTab(createLogsTab(), ModernTheme::icon("logs"), tr("Diagnostics & Logs"));
 
     main_layout->addWidget(tab_widget_);
     setCentralWidget(central_widget);
@@ -172,7 +181,7 @@ void MainWindow::setupUi() {
     progress_bar_->setMaximumWidth(200);
     progress_bar_->setVisible(false);
     statusBar()->addPermanentWidget(progress_bar_);
-    statusBar()->showMessage("Pronto para otimizar.");
+    statusBar()->showMessage(tr("Ready to optimize."));
 
     elapsed_timer_ = new QTimer(this);
     elapsed_timer_->setInterval(1000);
@@ -185,28 +194,31 @@ void MainWindow::setupUi() {
  * @brief Configura a barra de menus com opções de projeto, exportação e temas.
  */
 void MainWindow::setupMenuBar() {
-    auto* menu_arquivo = menuBar()->addMenu("&Arquivo");
-    mutating_actions_.append(menu_arquivo->addAction(ModernTheme::icon("new_project"), "Novo Projeto", QKeySequence::New, this, &MainWindow::onNewProject));
-    mutating_actions_.append(menu_arquivo->addAction(ModernTheme::icon("open_file"), "Abrir JSON...", QKeySequence::Open, this, &MainWindow::onOpenFile));
-    menu_arquivo->addAction(ModernTheme::icon("save_file"), "Salvar JSON...", QKeySequence::Save, this, &MainWindow::onSaveFile);
-    mutating_actions_.append(menu_arquivo->addAction(ModernTheme::icon("example"), "Carregar Exemplo Padrão", this, &MainWindow::onLoadDefaultExample));
-    menu_arquivo->addSeparator();
-    menu_arquivo->addAction(ModernTheme::icon("export_html"), "Exportar Grade HTML...", this, &MainWindow::onExportHtml);
-    menu_arquivo->addAction(ModernTheme::icon("export_csv"), "Exportar Grade CSV...", this, &MainWindow::onExportCsv);
-    menu_arquivo->addSeparator();
-    menu_arquivo->addAction("Sair", QKeySequence::Quit, this, &QWidget::close);
+    menu_file_ = menuBar()->addMenu(tr("&File"));
+    act_new_ = menu_file_->addAction(ModernTheme::icon("new_project"), tr("New Project"), QKeySequence::New, this, &MainWindow::onNewProject);
+    mutating_actions_.append(act_new_);
+    act_open_ = menu_file_->addAction(ModernTheme::icon("open_file"), tr("Open JSON..."), QKeySequence::Open, this, &MainWindow::onOpenFile);
+    mutating_actions_.append(act_open_);
+    act_save_ = menu_file_->addAction(ModernTheme::icon("save_file"), tr("Save JSON..."), QKeySequence::Save, this, &MainWindow::onSaveFile);
+    act_example_ = menu_file_->addAction(ModernTheme::icon("example"), tr("Load Default Example"), this, &MainWindow::onLoadDefaultExample);
+    mutating_actions_.append(act_example_);
+    menu_file_->addSeparator();
+    act_export_html_ = menu_file_->addAction(ModernTheme::icon("export_html"), tr("Export HTML Timetable..."), this, &MainWindow::onExportHtml);
+    act_export_csv_ = menu_file_->addAction(ModernTheme::icon("export_csv"), tr("Export CSV Timetable..."), this, &MainWindow::onExportCsv);
+    menu_file_->addSeparator();
+    act_exit_ = menu_file_->addAction(tr("Exit"), QKeySequence::Quit, this, &QWidget::close);
 
-    auto* menu_grade = menuBar()->addMenu("&Grade");
-    auto* act_alocar = menu_grade->addAction(ModernTheme::icon("add"), "Alocar Disciplina Manualmente...", this, [this]() {
+    menu_schedule_ = menuBar()->addMenu(tr("&Schedule"));
+    act_assign_manual_ = menu_schedule_->addAction(ModernTheme::icon("add"), tr("Assign Subject Manually..."), this, [this]() {
         if (is_optimizing_) return;
         tab_widget_->setCurrentWidget(timetable_view_);
         timetable_view_->alocarAulaManual(-1, -1);
     });
-    act_alocar->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
-    mutating_actions_.append(act_alocar);
+    act_assign_manual_->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
+    mutating_actions_.append(act_assign_manual_);
 
-    menu_grade->addSeparator();
-    mutating_actions_.append(menu_grade->addAction(ModernTheme::icon("pin"), "Fixar Todas as Aulas da Grade", this, [this]() {
+    menu_schedule_->addSeparator();
+    act_pin_all_ = menu_schedule_->addAction(ModernTheme::icon("pin"), tr("Pin All Timetable Lessons"), this, [this]() {
         if (is_optimizing_) return;
         for (auto& aloc : data_.grade().alocacoes()) {
             auto* a_model = data_.findAula(aloc.aula_id);
@@ -220,8 +232,9 @@ void MainWindow::setupMenuBar() {
         }
         timetable_view_->refreshView();
         updateKpiBanner();
-    }));
-    mutating_actions_.append(menu_grade->addAction(ModernTheme::icon("unpin"), "Desafixar Todas as Aulas da Grade", this, [this]() {
+    });
+    mutating_actions_.append(act_pin_all_);
+    act_unpin_all_ = menu_schedule_->addAction(ModernTheme::icon("unpin"), tr("Unpin All Timetable Lessons"), this, [this]() {
         if (is_optimizing_) return;
         for (auto& aloc : data_.grade().alocacoes()) {
             auto* a_model = data_.findAula(aloc.aula_id);
@@ -232,24 +245,26 @@ void MainWindow::setupMenuBar() {
         }
         timetable_view_->refreshView();
         updateKpiBanner();
-    }));
-    menu_grade->addSeparator();
-    mutating_actions_.append(menu_grade->addAction(ModernTheme::icon("delete"), "Limpar Toda a Grade...", this, [this]() {
+    });
+    mutating_actions_.append(act_unpin_all_);
+    menu_schedule_->addSeparator();
+    act_clear_all_ = menu_schedule_->addAction(ModernTheme::icon("delete"), tr("Clear Entire Timetable..."), this, [this]() {
         if (is_optimizing_) return;
         timetable_view_->limparGradeCompleta();
         updateKpiBanner();
         refreshProfessoresTable();
         refreshSalasTable();
-    }));
+    });
+    mutating_actions_.append(act_clear_all_);
 
-    auto* menu_exibir = menuBar()->addMenu("&Exibir");
-    auto* menu_tema = menu_exibir->addMenu(ModernTheme::icon("theme"), "&Tema Visual");
+    menu_view_ = menuBar()->addMenu(tr("&View"));
+    menu_theme_ = menu_view_->addMenu(ModernTheme::icon("theme"), tr("&Visual Theme"));
 
     auto* grp_tema = new QActionGroup(this);
     grp_tema->setExclusive(true);
 
-    auto add_theme_action = [this, menu_tema, grp_tema](const QString& title, ModernTheme::ThemeMode mode, bool checked = false) {
-        auto* act = menu_tema->addAction(title);
+    auto add_theme_action = [this, grp_tema](const QString& title, ModernTheme::ThemeMode mode, bool checked = false) {
+        auto* act = menu_theme_->addAction(title);
         act->setCheckable(true);
         act->setChecked(checked);
         grp_tema->addAction(act);
@@ -264,16 +279,37 @@ void MainWindow::setupMenuBar() {
         return act;
     };
 
-    add_theme_action("Padrão do Sistema (KDE Plasma)", ModernTheme::ThemeMode::SystemKDE, true);
-    add_theme_action("KDE Breeze Nativo", ModernTheme::ThemeMode::Breeze, false);
-    add_theme_action("Qt Fusion", ModernTheme::ThemeMode::Fusion, false);
-    add_theme_action("Escuro Moderno (Slate Dark)", ModernTheme::ThemeMode::ModernDark, false);
+    act_theme_sys_ = add_theme_action(tr("System Default (KDE Plasma)"), ModernTheme::ThemeMode::SystemKDE, true);
+    act_theme_breeze_ = add_theme_action(tr("Native KDE Breeze"), ModernTheme::ThemeMode::Breeze, false);
+    act_theme_fusion_ = add_theme_action(tr("Qt Fusion"), ModernTheme::ThemeMode::Fusion, false);
+    act_theme_dark_ = add_theme_action(tr("Modern Dark (Slate Dark)"), ModernTheme::ThemeMode::ModernDark, false);
 
-    menu_exibir->addSeparator();
-    auto* act_kpi = menu_exibir->addAction("Exibir Barra de Indicadores (KPIs)");
-    act_kpi->setCheckable(true);
-    act_kpi->setChecked(true);
-    connect(act_kpi, &QAction::toggled, this, [this](bool checked) {
+    menu_language_ = menu_view_->addMenu(tr("&Language"));
+    auto* grp_lang = new QActionGroup(this);
+    grp_lang->setExclusive(true);
+    const auto active_loc = TranslationManager::instance().currentLocale();
+
+    act_lang_en_ = menu_language_->addAction("English");
+    act_lang_en_->setCheckable(true);
+    act_lang_en_->setChecked(active_loc == i18n::Locale::En);
+    grp_lang->addAction(act_lang_en_);
+    connect(act_lang_en_, &QAction::triggered, this, [this]() {
+        TranslationManager::instance().setLanguage(*qApp, i18n::Locale::En, true);
+    });
+
+    act_lang_pt_br_ = menu_language_->addAction("Português (Brasil)");
+    act_lang_pt_br_->setCheckable(true);
+    act_lang_pt_br_->setChecked(active_loc == i18n::Locale::PtBr);
+    grp_lang->addAction(act_lang_pt_br_);
+    connect(act_lang_pt_br_, &QAction::triggered, this, [this]() {
+        TranslationManager::instance().setLanguage(*qApp, i18n::Locale::PtBr, true);
+    });
+
+    menu_view_->addSeparator();
+    act_show_kpi_ = menu_view_->addAction(tr("Show KPI Banner"));
+    act_show_kpi_->setCheckable(true);
+    act_show_kpi_->setChecked(true);
+    connect(act_show_kpi_, &QAction::toggled, this, [this](bool checked) {
         if (kpi_banner_card_) {
             kpi_banner_card_->setVisible(checked);
         }
@@ -284,69 +320,69 @@ void MainWindow::setupMenuBar() {
  * @brief Monta a barra de ferramentas superior com atalhos de otimização, arquivo e exportação.
  */
 void MainWindow::setupToolBar() {
-    auto* toolbar = addToolBar("Ações");
-    toolbar->setMovable(false);
-    toolbar->setIconSize(QSize(18, 18));
+    main_toolbar_ = addToolBar(tr("Actions"));
+    main_toolbar_->setMovable(false);
+    main_toolbar_->setIconSize(QSize(18, 18));
 
-    btn_optimize_ = new QToolButton(toolbar);
+    btn_optimize_ = new QToolButton(main_toolbar_);
     btn_optimize_->setObjectName("btnOptimize");
     btn_optimize_->setIcon(ModernTheme::icon("optimize"));
     btn_optimize_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    btn_optimize_->setText("OTIMIZAR GRADE");
-    btn_optimize_->setToolTip("Selecionar algoritmo e otimizar grade horária escolar (Seção 4 & 7)");
+    btn_optimize_->setText(tr("OPTIMIZE TIMETABLE"));
+    btn_optimize_->setToolTip(tr("Select algorithm and optimize school timetable"));
     connect(btn_optimize_, &QToolButton::clicked, this, &MainWindow::onOptimize);
-    toolbar->addWidget(btn_optimize_);
+    main_toolbar_->addWidget(btn_optimize_);
 
-    toolbar->addSeparator();
+    main_toolbar_->addSeparator();
 
-    auto* btn_new = new QToolButton(toolbar);
-    btn_new->setIcon(ModernTheme::icon("new_project"));
-    btn_new->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    btn_new->setText("Novo Projeto");
-    connect(btn_new, &QToolButton::clicked, this, &MainWindow::onNewProject);
-    toolbar->addWidget(btn_new);
-    mutating_widgets_.append(btn_new);
+    btn_new_ = new QToolButton(main_toolbar_);
+    btn_new_->setIcon(ModernTheme::icon("new_project"));
+    btn_new_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    btn_new_->setText(tr("New Project"));
+    connect(btn_new_, &QToolButton::clicked, this, &MainWindow::onNewProject);
+    main_toolbar_->addWidget(btn_new_);
+    mutating_widgets_.append(btn_new_);
 
-    auto* btn_open = new QToolButton(toolbar);
-    btn_open->setIcon(ModernTheme::icon("open_file"));
-    btn_open->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    btn_open->setText("Abrir JSON");
-    connect(btn_open, &QToolButton::clicked, this, &MainWindow::onOpenFile);
-    toolbar->addWidget(btn_open);
-    mutating_widgets_.append(btn_open);
+    btn_open_ = new QToolButton(main_toolbar_);
+    btn_open_->setIcon(ModernTheme::icon("open_file"));
+    btn_open_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    btn_open_->setText(tr("Open JSON"));
+    connect(btn_open_, &QToolButton::clicked, this, &MainWindow::onOpenFile);
+    main_toolbar_->addWidget(btn_open_);
+    mutating_widgets_.append(btn_open_);
 
-    auto* btn_save = new QToolButton(toolbar);
-    btn_save->setIcon(ModernTheme::icon("save_file"));
-    btn_save->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    btn_save->setText("Salvar JSON");
-    connect(btn_save, &QToolButton::clicked, this, &MainWindow::onSaveFile);
-    toolbar->addWidget(btn_save);
+    btn_save_ = new QToolButton(main_toolbar_);
+    btn_save_->setIcon(ModernTheme::icon("save_file"));
+    btn_save_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    btn_save_->setText(tr("Save JSON"));
+    connect(btn_save_, &QToolButton::clicked, this, &MainWindow::onSaveFile);
+    main_toolbar_->addWidget(btn_save_);
 
-    auto* btn_example = new QToolButton(toolbar);
-    btn_example->setIcon(ModernTheme::icon("example"));
-    btn_example->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    btn_example->setText("Exemplo Padrão");
-    btn_example->setToolTip("Carrega o cenário acadêmico completo com 45/50 min, turmas, laboratórios e preferências");
-    connect(btn_example, &QToolButton::clicked, this, &MainWindow::onLoadDefaultExample);
-    toolbar->addWidget(btn_example);
-    mutating_widgets_.append(btn_example);
+    btn_example_ = new QToolButton(main_toolbar_);
+    btn_example_->setIcon(ModernTheme::icon("example"));
+    btn_example_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    btn_example_->setText(tr("Default Example"));
+    btn_example_->setToolTip(tr("Loads the full academic scenario with 45/50 min slots, classes, labs, and preferences"));
+    connect(btn_example_, &QToolButton::clicked, this, &MainWindow::onLoadDefaultExample);
+    main_toolbar_->addWidget(btn_example_);
+    mutating_widgets_.append(btn_example_);
 
-    toolbar->addSeparator();
+    main_toolbar_->addSeparator();
 
-    auto* btn_export_html = new QToolButton(toolbar);
-    btn_export_html->setIcon(ModernTheme::icon("export_html"));
-    btn_export_html->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    btn_export_html->setText("Exportar HTML");
-    btn_export_html->setToolTip("Gera relatório visual em HTML pronto para impressão");
-    connect(btn_export_html, &QToolButton::clicked, this, &MainWindow::onExportHtml);
-    toolbar->addWidget(btn_export_html);
+    btn_export_html_ = new QToolButton(main_toolbar_);
+    btn_export_html_->setIcon(ModernTheme::icon("export_html"));
+    btn_export_html_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    btn_export_html_->setText(tr("Export HTML"));
+    btn_export_html_->setToolTip(tr("Generates a print-ready HTML visual report"));
+    connect(btn_export_html_, &QToolButton::clicked, this, &MainWindow::onExportHtml);
+    main_toolbar_->addWidget(btn_export_html_);
 
-    auto* btn_export_csv = new QToolButton(toolbar);
-    btn_export_csv->setIcon(ModernTheme::icon("export_csv"));
-    btn_export_csv->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    btn_export_csv->setText("Exportar CSV");
-    connect(btn_export_csv, &QToolButton::clicked, this, &MainWindow::onExportCsv);
-    toolbar->addWidget(btn_export_csv);
+    btn_export_csv_ = new QToolButton(main_toolbar_);
+    btn_export_csv_->setIcon(ModernTheme::icon("export_csv"));
+    btn_export_csv_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    btn_export_csv_->setText(tr("Export CSV"));
+    connect(btn_export_csv_, &QToolButton::clicked, this, &MainWindow::onExportCsv);
+    main_toolbar_->addWidget(btn_export_csv_);
 }
 
 /**
@@ -361,7 +397,7 @@ void MainWindow::setupKpiBanner() {
 
     auto* layout = new FlowLayout(kpi_banner_card_, 6, 16, 4);
 
-    auto make_kpi = [this](const QString& label, QLabel*& val_label, const QString& init_val, const QString& color = "") {
+    auto make_kpi = [this](const QString& label, QLabel*& title_label, QLabel*& val_label, const QString& init_val, const QString& color = "") {
         auto* item = new QWidget(kpi_banner_card_);
         auto* box = new QVBoxLayout(item);
         box->setContentsMargins(4, 2, 4, 2);
@@ -372,20 +408,20 @@ void MainWindow::setupKpiBanner() {
         } else {
             val_label->setStyleSheet(QString("font-size: 14px; font-weight: bold; color: %1;").arg(color));
         }
-        auto* lbl = new QLabel(label, item);
-        lbl->setStyleSheet("font-size: 11px; font-weight: 500;");
+        title_label = new QLabel(label, item);
+        title_label->setStyleSheet("font-size: 11px; font-weight: 500;");
         box->addWidget(val_label);
-        box->addWidget(lbl);
+        box->addWidget(title_label);
         return item;
     };
 
-    layout->addWidget(make_kpi("Status do Solver", lbl_kpi_status_, "NÃO EXECUTADO", "#64748b"));
-    layout->addWidget(make_kpi("Tempo de Resolução", lbl_kpi_tempo_, "00h 00m 00s"));
-    layout->addWidget(make_kpi("Aulas Alocadas", lbl_kpi_aulas_, "0 / 0", "#16a34a"));
-    layout->addWidget(make_kpi("Janelas Professores (J)", lbl_kpi_janelas_, "0 min", "#d97706"));
-    layout->addWidget(make_kpi("Dias Trabalhados (D)", lbl_kpi_dias_, "0"));
-    layout->addWidget(make_kpi("Penalidade Pref. Dias (W)", lbl_kpi_pref_dias_, "0"));
-    layout->addWidget(make_kpi("Choques Ativos", lbl_kpi_choques_, "0", "#16a34a"));
+    layout->addWidget(make_kpi(tr("Solver Status"), lbl_kpi_status_title_, lbl_kpi_status_, QString::fromStdString(i18n::solverStatusLabel("NAO_EXECUTADO")), "#64748b"));
+    layout->addWidget(make_kpi(tr("Resolution Time"), lbl_kpi_tempo_title_, lbl_kpi_tempo_, "00h 00m 00s"));
+    layout->addWidget(make_kpi(tr("Allocated Lessons"), lbl_kpi_aulas_title_, lbl_kpi_aulas_, "0 / 0", "#16a34a"));
+    layout->addWidget(make_kpi(tr("Professor Gaps (J)"), lbl_kpi_janelas_title_, lbl_kpi_janelas_, "0 min", "#d97706"));
+    layout->addWidget(make_kpi(tr("Working Days (D)"), lbl_kpi_dias_title_, lbl_kpi_dias_, "0"));
+    layout->addWidget(make_kpi(tr("Day Pref. Penalty (W)"), lbl_kpi_pref_dias_title_, lbl_kpi_pref_dias_, "0"));
+    layout->addWidget(make_kpi(tr("Active Conflicts"), lbl_kpi_choques_title_, lbl_kpi_choques_, "0", "#16a34a"));
 }
 
 /**
@@ -413,7 +449,7 @@ void MainWindow::updateKpiBanner() {
     updateKpiBannerTheme();
 
     const auto& s = data_.grade().estatisticas();
-    lbl_kpi_status_->setText(QString::fromStdString(s.status));
+    lbl_kpi_status_->setText(QString::fromStdString(i18n::solverStatusLabel(s.status)));
     if (s.status == "OPTIMAL") {
         lbl_kpi_status_->setStyleSheet("font-size: 14px; font-weight: bold; color: #16a34a;");
     } else if (s.status == "FEASIBLE") {
@@ -425,7 +461,7 @@ void MainWindow::updateKpiBanner() {
     }
 
     lbl_kpi_tempo_->setText(QString::fromStdString(model::formatDurationMs(s.tempo_execucao_ms)));
-    lbl_kpi_tempo_->setToolTip(QString("Tempo exato: %1 ms").arg(s.tempo_execucao_ms, 0, 'f', 1));
+    lbl_kpi_tempo_->setToolTip(tr("Exact time: %1 ms").arg(s.tempo_execucao_ms, 0, 'f', 1));
     lbl_kpi_aulas_->setText(QString("%1 / %2").arg(s.total_aulas_alocadas).arg(s.total_aulas_esperadas));
     lbl_kpi_janelas_->setText(QString::number(s.penalidade_janelas_J) + " min");
     lbl_kpi_dias_->setText(QString::number(s.penalidade_dias_D));
@@ -435,16 +471,16 @@ void MainWindow::updateKpiBanner() {
     if (conflitos.empty()) {
         lbl_kpi_choques_->setText("0");
         lbl_kpi_choques_->setStyleSheet("font-size: 14px; font-weight: bold; color: #16a34a;");
-        lbl_kpi_choques_->setToolTip("Nenhum choque de turma, professor, sala ou indisponibilidade detectado.");
+        lbl_kpi_choques_->setToolTip(tr("No class, professor, room, or unavailability conflicts detected."));
     } else {
         int n = static_cast<int>(conflitos.size());
-        lbl_kpi_choques_->setText(QString("⚠️ %1 %2").arg(n).arg(n == 1 ? "aula" : "aulas"));
+        lbl_kpi_choques_->setText(n == 1 ? tr("⚠️ %1 lesson").arg(n) : tr("⚠️ %1 lessons").arg(n));
         lbl_kpi_choques_->setStyleSheet("font-size: 14px; font-weight: bold; color: #dc2626;");
         QStringList tip_lines;
         int shown = 0;
         for (const auto& [aid, infos] : conflitos) {
             if (shown >= 6) {
-                tip_lines << QString("... e mais %1 aula(s) com choque.").arg(n - shown);
+                tip_lines << tr("... and %1 more lesson(s) with conflict.").arg(n - shown);
                 break;
             }
             const auto* al = data_.grade().findAula(aid);
@@ -455,6 +491,90 @@ void MainWindow::updateKpiBanner() {
             shown++;
         }
         lbl_kpi_choques_->setToolTip(tip_lines.join("\n"));
+    }
+}
+
+void MainWindow::retranslateUi() {
+    setWindowTitle(tr("School Timetable Planner"));
+
+    if (menu_file_) menu_file_->setTitle(tr("&File"));
+    if (act_new_) act_new_->setText(tr("New Project"));
+    if (act_open_) act_open_->setText(tr("Open JSON..."));
+    if (act_save_) act_save_->setText(tr("Save JSON..."));
+    if (act_example_) act_example_->setText(tr("Load Default Example"));
+    if (act_export_html_) act_export_html_->setText(tr("Export HTML Timetable..."));
+    if (act_export_csv_) act_export_csv_->setText(tr("Export CSV Timetable..."));
+    if (act_exit_) act_exit_->setText(tr("Exit"));
+
+    if (menu_schedule_) menu_schedule_->setTitle(tr("&Schedule"));
+    if (act_assign_manual_) act_assign_manual_->setText(tr("Assign Subject Manually..."));
+    if (act_pin_all_) act_pin_all_->setText(tr("Pin All Timetable Lessons"));
+    if (act_unpin_all_) act_unpin_all_->setText(tr("Unpin All Timetable Lessons"));
+    if (act_clear_all_) act_clear_all_->setText(tr("Clear Entire Timetable..."));
+
+    if (menu_view_) menu_view_->setTitle(tr("&View"));
+    if (menu_theme_) menu_theme_->setTitle(tr("&Visual Theme"));
+    if (act_theme_sys_) act_theme_sys_->setText(tr("System Default (KDE Plasma)"));
+    if (act_theme_breeze_) act_theme_breeze_->setText(tr("Native KDE Breeze"));
+    if (act_theme_fusion_) act_theme_fusion_->setText(tr("Qt Fusion"));
+    if (act_theme_dark_) act_theme_dark_->setText(tr("Modern Dark (Slate Dark)"));
+    if (menu_language_) menu_language_->setTitle(tr("&Language"));
+    if (act_show_kpi_) act_show_kpi_->setText(tr("Show KPI Banner"));
+
+    const auto active_loc = TranslationManager::instance().currentLocale();
+    if (act_lang_en_) act_lang_en_->setChecked(active_loc == i18n::Locale::En);
+    if (act_lang_pt_br_) act_lang_pt_br_->setChecked(active_loc == i18n::Locale::PtBr);
+
+    if (main_toolbar_) main_toolbar_->setWindowTitle(tr("Actions"));
+    if (btn_optimize_) {
+        if (stop_requested_ui_) {
+            btn_optimize_->setText(tr("STOPPING..."));
+        } else if (is_optimizing_) {
+            btn_optimize_->setText(tr("STOP OPTIMIZATION"));
+            btn_optimize_->setToolTip(tr("Stop the running optimization (applies best feasible solution found)"));
+        } else {
+            btn_optimize_->setText(tr("OPTIMIZE TIMETABLE"));
+            btn_optimize_->setToolTip(tr("Select algorithm and optimize school timetable"));
+        }
+    }
+    if (btn_new_) btn_new_->setText(tr("New Project"));
+    if (btn_open_) btn_open_->setText(tr("Open JSON"));
+    if (btn_save_) btn_save_->setText(tr("Save JSON"));
+    if (btn_example_) {
+        btn_example_->setText(tr("Default Example"));
+        btn_example_->setToolTip(tr("Loads the full academic scenario with 45/50 min slots, classes, labs, and preferences"));
+    }
+    if (btn_export_html_) {
+        btn_export_html_->setText(tr("Export HTML"));
+        btn_export_html_->setToolTip(tr("Generates a print-ready HTML visual report"));
+    }
+    if (btn_export_csv_) btn_export_csv_->setText(tr("Export CSV"));
+
+    if (tab_widget_ && tab_widget_->count() >= 7) {
+        tab_widget_->setTabText(0, tr("Weekly Schedule"));
+        tab_widget_->setTabText(1, tr("Professors"));
+        tab_widget_->setTabText(2, tr("Classes & Schedules"));
+        tab_widget_->setTabText(3, tr("Rooms & Labs"));
+        tab_widget_->setTabText(4, tr("Subjects"));
+        tab_widget_->setTabText(5, tr("Optimization Parameters"));
+        tab_widget_->setTabText(6, tr("Diagnostics & Logs"));
+    }
+
+    if (lbl_kpi_status_title_) lbl_kpi_status_title_->setText(tr("Solver Status"));
+    if (lbl_kpi_tempo_title_) lbl_kpi_tempo_title_->setText(tr("Resolution Time"));
+    if (lbl_kpi_aulas_title_) lbl_kpi_aulas_title_->setText(tr("Allocated Lessons"));
+    if (lbl_kpi_janelas_title_) lbl_kpi_janelas_title_->setText(tr("Professor Gaps (J)"));
+    if (lbl_kpi_dias_title_) lbl_kpi_dias_title_->setText(tr("Working Days (D)"));
+    if (lbl_kpi_pref_dias_title_) lbl_kpi_pref_dias_title_->setText(tr("Day Pref. Penalty (W)"));
+    if (lbl_kpi_choques_title_) lbl_kpi_choques_title_->setText(tr("Active Conflicts"));
+
+    updateKpiBanner();
+    refreshAllTables();
+    if (timetable_view_) {
+        timetable_view_->refreshView();
+    }
+    if (!is_optimizing_) {
+        statusBar()->showMessage(tr("Ready to optimize."));
     }
 }
 
@@ -689,7 +809,7 @@ QWidget* MainWindow::createLogsTab() {
  */
 void MainWindow::onNewProject() {
     if (is_optimizing_) return;
-    if (QMessageBox::question(this, "Novo Projeto", "Deseja iniciar um novo projeto limpo? Todos os dados não salvos serão perdidos.",
+    if (QMessageBox::question(this, tr("New Project"), tr("Do you want to start a clean new project? All unsaved data will be lost."),
                               QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
         data_.clear();
         refreshAllTables();
@@ -704,7 +824,7 @@ void MainWindow::onNewProject() {
  */
 void MainWindow::onOpenFile() {
     if (is_optimizing_) return;
-    QString path = QFileDialog::getOpenFileName(this, "Abrir Arquivo JSON", "", "Arquivos JSON (*.json)");
+    QString path = QFileDialog::getOpenFileName(this, tr("Open JSON File"), "", tr("JSON Files (*.json)"));
     if (path.isEmpty()) return;
     loadProjectFile(path);
 }
@@ -718,11 +838,11 @@ bool MainWindow::loadProjectFile(const QString& path) {
         timetable_view_->refreshView();
         updateKpiBanner();
         txt_logs_->appendPlainText("[ARQUIVO] Carregado com sucesso: " + path);
-        statusBar()->showMessage("Arquivo carregado com sucesso.", 4000);
+        statusBar()->showMessage(tr("File loaded successfully."), 4000);
         return true;
     }
     if (isVisible()) {
-        QMessageBox::critical(this, "Erro ao Abrir", QString::fromStdString(err));
+        QMessageBox::critical(this, tr("Error Opening File"), QString::fromStdString(err));
     }
     return false;
 }
@@ -731,16 +851,16 @@ bool MainWindow::loadProjectFile(const QString& path) {
  * @brief Abre diálogo para salvar os dados acadêmicos e grade atual em formato JSON.
  */
 void MainWindow::onSaveFile() {
-    QString path = QFileDialog::getSaveFileName(this, "Salvar Arquivo JSON", "escola_grade.json", "Arquivos JSON (*.json)");
+    QString path = QFileDialog::getSaveFileName(this, tr("Save JSON File"), "escola_grade.json", tr("JSON Files (*.json)"));
     if (path.isEmpty()) return;
 
     data_.setConfig(config_widget_->getConfig());
     std::string err;
     if (serialization::JsonSerialization::salvarArquivo(path.toStdString(), data_, err)) {
         txt_logs_->appendPlainText("[ARQUIVO] Salvo com sucesso: " + path);
-        statusBar()->showMessage("Arquivo salvo com sucesso.", 4000);
+        statusBar()->showMessage(tr("File saved successfully."), 4000);
     } else {
-        QMessageBox::critical(this, "Erro ao Salvar", QString::fromStdString(err));
+        QMessageBox::critical(this, tr("Error Saving File"), QString::fromStdString(err));
     }
 }
 
@@ -755,7 +875,7 @@ void MainWindow::onLoadDefaultExample() {
     timetable_view_->refreshView();
     updateKpiBanner();
     txt_logs_->appendPlainText("[EXEMPLO] Cenário padrão carregado: 6 Professores, 6 Salas/Labs, 3 Turmas, 19 Disciplinas mistas (45 e 50 min).");
-    statusBar()->showMessage("Cenário de exemplo carregado. Clique em '⚡ OTIMIZAR GRADE' para executar.", 5000);
+    statusBar()->showMessage(tr("Example scenario loaded. Click 'OPTIMIZE TIMETABLE' to run."), 5000);
 }
 
 void MainWindow::setOptimizationUiState(bool running) {
@@ -766,13 +886,13 @@ void MainWindow::setOptimizationUiState(bool running) {
         if (running) {
             btn_optimize_->setObjectName("btnStopOptimize");
             btn_optimize_->setIcon(ModernTheme::icon("stop"));
-            btn_optimize_->setText("PARAR OTIMIZAÇÃO");
-            btn_optimize_->setToolTip("Interromper a otimização em andamento (aplica melhor solução viável encontrada)");
+            btn_optimize_->setText(tr("STOP OPTIMIZATION"));
+            btn_optimize_->setToolTip(tr("Stop the running optimization (applies best feasible solution found)"));
         } else {
             btn_optimize_->setObjectName("btnOptimize");
             btn_optimize_->setIcon(ModernTheme::icon("optimize"));
-            btn_optimize_->setText("OTIMIZAR GRADE");
-            btn_optimize_->setToolTip("Selecionar algoritmo e otimizar grade horária escolar (Seção 4 & 7)");
+            btn_optimize_->setText(tr("OPTIMIZE TIMETABLE"));
+            btn_optimize_->setToolTip(tr("Select algorithm and optimize school timetable"));
         }
         btn_optimize_->setEnabled(true);
         if (running) {
@@ -809,7 +929,7 @@ void MainWindow::updateOptimizationStatusBar() {
     if (!is_optimizing_) return;
     qint64 secs = optimization_elapsed_.isValid() ? (optimization_elapsed_.elapsed() / 1000) : 0;
     if (stop_requested_ui_) {
-        statusBar()->showMessage(QString("[%1] Interrompendo otimização... (%2s)")
+        statusBar()->showMessage(tr("[%1] Stopping optimization... (%2s)")
             .arg(active_algo_name_).arg(secs));
     } else {
         statusBar()->showMessage(QString("[%1] %2 (%3s)")
@@ -832,7 +952,7 @@ void MainWindow::onStopOptimization() {
     stop_requested_ui_ = true;
     if (btn_optimize_) {
         btn_optimize_->setEnabled(false);
-        btn_optimize_->setText("PARANDO...");
+        btn_optimize_->setText(tr("STOPPING..."));
     }
     txt_logs_->appendPlainText("[OTIMIZAÇÃO] Solicitação de parada enviada ao solver...");
     updateOptimizationStatusBar();
@@ -868,23 +988,23 @@ void MainWindow::onOptimizationFinished(model::Timetable tt,
             const int total_alocadas = data_.grade().estatisticas().total_aulas_alocadas;
             if (was_stopped && s.status != "OPTIMAL") {
                 statusBar()->showMessage(
-                    QString("Otimização interrompida pelo usuário. Melhor solução viável aplicada (%1 aulas alocadas).")
+                    tr("Optimization stopped by user. Best feasible solution applied (%1 allocated lessons).")
                         .arg(total_alocadas),
                     8000);
             } else {
                 statusBar()->showMessage(
-                    QString("Otimização concluída com sucesso (%1)! %2 aulas alocadas.")
+                    tr("Optimization completed successfully (%1)! %2 allocated lessons.")
                         .arg(QString::fromStdString(s.status)).arg(total_alocadas),
                     6000);
             }
             tab_widget_->setCurrentIndex(0); // Alterna para a visualização da grade
         } else {
             txt_logs_->appendPlainText("[SISTEMA] Solução retornada sem alocações. Grade anterior mantida.");
-            statusBar()->showMessage("Solução sem alocações. Grade anterior mantida.", 6000);
+            statusBar()->showMessage(tr("Solution has no allocations. Previous timetable kept."), 6000);
         }
     } else if (s.status == "CANCELLED" ||
                (was_stopped && s.status != "INFEASIBLE" && s.status != "DADOS_INVALIDOS" && s.status != "MODEL_INVALID")) {
-        statusBar()->showMessage("Otimização interrompida pelo usuário. Grade anterior mantida.", 6000);
+        statusBar()->showMessage(tr("Optimization stopped by user. Previous timetable kept."), 6000);
     } else {
         data_.aplicarResultadoOtimizacao(std::move(tt), solved_scope);
         updateKpiBanner();
@@ -894,26 +1014,26 @@ void MainWindow::onOptimizationFinished(model::Timetable tt,
                 QString("[SISTEMA] A grade anterior (%1 aulas) foi mantida intacta.")
                     .arg(data_.grade().alocacoes().size()));
         }
-        const QString kept_suffix = had_previous_grade ? " A grade anterior foi mantida." : "";
+        const QString kept_suffix = had_previous_grade ? tr(" Previous timetable was kept.") : "";
         const QString kept_modal = had_previous_grade
-            ? "\n\nA grade anterior com suas aulas fixadas foi mantida intacta."
+            ? tr("\n\nThe previous timetable with its pinned lessons was kept intact.")
             : "";
         if (s.status == "DADOS_INVALIDOS") {
-            statusBar()->showMessage("Falha na validação dos dados acadêmicos." + kept_suffix, 6000);
-            QMessageBox::warning(this, "Dados Inválidos",
-                "Foram encontrados problemas nos dados cadastrados que impedem a otimização.\n\n"
-                "Verifique os detalhes na aba '📝 Diagnóstico & Logs'." + kept_modal);
+            statusBar()->showMessage(tr("Academic data validation failed.%1").arg(kept_suffix), 6000);
+            QMessageBox::warning(this, tr("Invalid Data"),
+                tr("Issues were found in the registered data that prevent optimization.\n\n"
+                   "Check the details in the 'Diagnostics & Logs' tab.%1").arg(kept_modal));
         } else if (s.status == "INFEASIBLE") {
-            statusBar()->showMessage("Falha na otimização: Restrições inviáveis." + kept_suffix, 6000);
-            QMessageBox::warning(this, "Inviabilidade",
-                "O solver não encontrou solução viável que satisfaça todas as restrições obrigatórias.\n\n"
-                "Verifique os diagnósticos na aba '📝 Diagnóstico & Logs'." + kept_modal);
+            statusBar()->showMessage(tr("Optimization failed: infeasible constraints.%1").arg(kept_suffix), 6000);
+            QMessageBox::warning(this, tr("Infeasibility"),
+                tr("The solver could not find a feasible solution satisfying all hard constraints.\n\n"
+                   "Check the diagnostics in the 'Diagnostics & Logs' tab.%1").arg(kept_modal));
         } else {
-            statusBar()->showMessage("Otimização encerrada sem encontrar solução viável." + kept_suffix, 6000);
-            QMessageBox::warning(this, "Otimização Sem Solução Viável",
-                "O solver encerrou a busca antes de encontrar uma solução viável completa "
-                "(possível limite de tempo, limite de memória RAM ou erro do modelo).\n\n"
-                "Verifique os detalhes e limites na aba '📝 Diagnóstico & Logs'." + kept_modal);
+            statusBar()->showMessage(tr("Optimization finished without a feasible solution.%1").arg(kept_suffix), 6000);
+            QMessageBox::warning(this, tr("No Feasible Solution"),
+                tr("The solver ended the search before finding a complete feasible solution "
+                   "(possible time limit, RAM limit, or model error).\n\n"
+                   "Check the details and limits in the 'Diagnostics & Logs' tab.%1").arg(kept_modal));
         }
         tab_widget_->setCurrentIndex(6); // Alterna para a aba de logs
     }
@@ -1004,18 +1124,18 @@ void MainWindow::onOptimize() {
  */
 void MainWindow::onExportHtml() {
     if (data_.grade().alocacoes().empty()) {
-        QMessageBox::information(this, "Atenção", "Gere a grade primeiro antes de exportar o relatório.");
+        QMessageBox::information(this, tr("Warning"), tr("Generate the timetable first before exporting the report."));
         return;
     }
-    QString path = QFileDialog::getSaveFileName(this, "Exportar Relatório HTML", "grade_horarios.html", "Arquivos HTML (*.html)");
+    QString path = QFileDialog::getSaveFileName(this, tr("Export HTML Report"), "grade_horarios.html", tr("HTML Files (*.html)"));
     if (path.isEmpty()) return;
 
     std::string err;
     if (ScheduleReportExporter::exportarHtml(path.toStdString(), data_, err)) {
         txt_logs_->appendPlainText("[EXPORT] Relatório HTML exportado: " + path);
-        QMessageBox::information(this, "Exportação Concluída", "Relatório HTML gerado com sucesso!\nSalvo em: " + path);
+        QMessageBox::information(this, tr("Export Complete"), tr("HTML report generated successfully!\nSaved to: %1").arg(path));
     } else {
-        QMessageBox::critical(this, "Erro na Exportação", QString::fromStdString(err));
+        QMessageBox::critical(this, tr("Export Error"), QString::fromStdString(err));
     }
 }
 
@@ -1024,18 +1144,18 @@ void MainWindow::onExportHtml() {
  */
 void MainWindow::onExportCsv() {
     if (data_.grade().alocacoes().empty()) {
-        QMessageBox::information(this, "Atenção", "Gere a grade primeiro antes de exportar os dados.");
+        QMessageBox::information(this, tr("Warning"), tr("Generate the timetable first before exporting data."));
         return;
     }
-    QString path = QFileDialog::getSaveFileName(this, "Exportar Dados CSV", "grade_horarios.csv", "Arquivos CSV (*.csv)");
+    QString path = QFileDialog::getSaveFileName(this, tr("Export CSV Data"), "grade_horarios.csv", tr("CSV Files (*.csv)"));
     if (path.isEmpty()) return;
 
     std::string err;
     if (ScheduleReportExporter::exportarCsv(path.toStdString(), data_, err)) {
         txt_logs_->appendPlainText("[EXPORT] Dados CSV exportados: " + path);
-        QMessageBox::information(this, "Exportação Concluída", "Dados CSV gerados com sucesso!\nSalvo em: " + path);
+        QMessageBox::information(this, tr("Export Complete"), tr("CSV data generated successfully!\nSaved to: %1").arg(path));
     } else {
-        QMessageBox::critical(this, "Erro na Exportação", QString::fromStdString(err));
+        QMessageBox::critical(this, tr("Export Error"), QString::fromStdString(err));
     }
 }
 

@@ -1,0 +1,21 @@
+{
+  "base_locale": "en",
+  "supported_locales": ["en", "pt-BR"],
+  "desktop_tr_scanned_files": [
+    "src/ui/MainWindow.cpp"
+  ],
+  "core_tr_scanned_files": [
+    "src/cli_main.cpp",
+    "src/ui/ScheduleReportExporter.cpp"
+  ],
+  "locked_no_pt_literals": [
+    "src/cli_main.cpp",
+    "src/ui/ScheduleReportExporter.cpp",
+    "web/frontend/src/api/client.ts",
+    "web/frontend/src/components/layout/KpiBanner.tsx",
+    "web/frontend/src/pages/LoginPage.tsx",
+    "web/frontend/src/pages/ProjectsDashboardPage.tsx",
+    "web/frontend/src/pages/ProjectWorkspacePage.tsx",
+    "web/backend/app/services/report_exporter.py"
+  ]
+}

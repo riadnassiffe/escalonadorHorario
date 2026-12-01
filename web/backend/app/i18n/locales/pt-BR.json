@@ -1,0 +1,86 @@
+{
+  "days_long": {
+    "SEG": "Segunda-feira",
+    "TER": "Terça-feira",
+    "QUA": "Quarta-feira",
+    "QUI": "Quinta-feira",
+    "SEX": "Sexta-feira"
+  },
+  "days_short": {
+    "SEG": "Seg",
+    "TER": "Ter",
+    "QUA": "Qua",
+    "QUI": "Qui",
+    "SEX": "Sex"
+  },
+  "shifts": {
+    "MANHA": "Manhã",
+    "TARDE": "Tarde",
+    "NOITE": "Noite",
+    "INTEGRAL": "Integral"
+  },
+  "room_types": {
+    "TEORICA": "Teórica",
+    "LABORATORIO": "Laboratório",
+    "ESPECIAL": "Especial"
+  },
+  "solver_status": {
+    "NAO_EXECUTADO": "NAO_EXECUTADO",
+    "DADOS_INVALIDOS": "DADOS_INVALIDOS",
+    "OPTIMAL": "OPTIMAL",
+    "FEASIBLE": "FEASIBLE",
+    "INFEASIBLE": "INFEASIBLE"
+  },
+  "regime": {
+    "annual": "Anual",
+    "semester_1": "Semestral (1º Sem)",
+    "semester_2": "Semestral (2º Sem)",
+    "semester": "Semestral"
+  },
+  "semester_allocated": {
+    "full_year": "Ano Todo",
+    "sem_1": "1º Sem",
+    "sem_2": "2º Sem"
+  },
+  "bool": {
+    "yes": "SIM",
+    "no": "NAO"
+  },
+  "csv": {
+    "header": [
+      "Aula_ID",
+      "Disciplina",
+      "Tipo",
+      "Regime",
+      "Semestre",
+      "Dia",
+      "Inicio",
+      "Fim",
+      "Duracao_Min",
+      "Professores",
+      "Turmas",
+      "Salas",
+      "Fixada"
+    ],
+    "filename_suffix": "grade.csv"
+  },
+  "html": {
+    "title": "Grade Horária - {project_name}",
+    "subtitle": "Relatório Gerado pelo Escalonador Inteligente de Horários",
+    "kpi_status": "Status",
+    "kpi_time": "Tempo",
+    "kpi_allocated": "Aulas Alocadas",
+    "kpi_gaps": "Janelas Profs (J)",
+    "kpi_days": "Dias Trabalhados (D)",
+    "kpi_class_gaps": "Lacunas Turmas (JG)",
+    "col_time": "Horário",
+    "break_label": "☕ INTERVALO",
+    "class_title": "Turma: {name} ({code})",
+    "class_subtitle": "Turno: {shift} | Sala Teórica Fixa: {room}",
+    "prof_title": "Professor: {name} ({code})",
+    "prof_subtitle": "Total de aulas alocadas: {count}",
+    "room_title": "Sala: {name} ({code})",
+    "room_subtitle": "Tipo: {room_type} | Capacidade: {capacity}",
+    "filename_suffix": "grade.html"
+  }
+}

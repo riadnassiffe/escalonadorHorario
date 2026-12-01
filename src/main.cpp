@@ -9,6 +9,8 @@
 
 #include "ui/MainWindow.h"
 #include "ui/ModernTheme.h"
+#include "ui/TranslationManager.h"
+#include "i18n/I18n.h"
 #include "ui/ProfessorEditorDialog.h"
 #include "ui/TurmaEditorDialog.h"
 #include "ui/OptimizeDialog.h"
@@ -56,11 +58,34 @@ int main(int argc, char* argv[]) {
     // Executável GUI (subsistema WINDOWS): reconecta ao console do terminal quando houver argumentos.
     if (argc > 1) attachParentConsoleIfAny();
 #endif
+    std::string cli_lang;
+    std::vector<std::string> positional_args;
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--lang" && i + 1 < argc) {
+            cli_lang = argv[++i];
+        } else if (arg.rfind("--lang=", 0) == 0) {
+            cli_lang = arg.substr(7);
+        } else {
+            positional_args.push_back(arg);
+        }
+    }
+    if (!cli_lang.empty()) {
+        scheduler::i18n::setLocale(scheduler::i18n::parseLocale(cli_lang));
+    } else {
+        scheduler::i18n::setLocale(scheduler::i18n::detectSystemLocale());
+    }
+
+    auto has_flag = [&](const std::string& f) {
+        return std::find(positional_args.begin(), positional_args.end(), f) != positional_args.end();
+    };
+
     // Ajuda via Linha de Comando
-    if (argc > 1 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
+    if (has_flag("--help") || has_flag("-h")) {
         std::cout << "Uso: " << argv[0] << " [OPÇÕES] [ARQUIVO.json]\n\n"
                   << "Opções de Execução:\n"
                   << "  --cli, --test, --benchmark   Executa em modo linha de comando (sem GUI)\n"
+                  << "  --lang <en|pt-BR>            Define o idioma da interface (padrão: sistema ou en)\n"
                   << "  --cuopt                      Utiliza NVIDIA cuOpt (GPU-Accelerated Mathematical Optimization)\n"
                   << "  --greedy                     Utiliza Heurística Gulosa\n"
                   << "  --cpsat                      Utiliza CP-SAT (Google OR-Tools)\n"
@@ -78,16 +103,20 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    if (argc > 1 && std::string(argv[1]) == "--verify-ui-fit") {
+    if (has_flag("--verify-ui-fit")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QApplication app(argc, argv);
+        app.setApplicationName("EscalonadoEscalonador_de_horario");
+        app.setOrganizationName("EscalonadoEscalonador_de_horario");
+        scheduler::ui::TranslationManager::instance().initialize(app, QString::fromStdString(cli_lang));
 
         std::string json_path;
         std::string screenshots_dir;
-        for (int i = 2; i < argc; ++i) {
-            std::string arg = argv[i];
-            if (arg == "--screenshots-dir" && i + 1 < argc) {
-                screenshots_dir = argv[++i];
+        for (size_t i = 0; i < positional_args.size(); ++i) {
+            const std::string& arg = positional_args[i];
+            if (arg == "--verify-ui-fit") continue;
+            if (arg == "--screenshots-dir" && i + 1 < positional_args.size()) {
+                screenshots_dir = positional_args[++i];
             } else if (arg.rfind("--", 0) != 0 && json_path.empty()) {
                 json_path = arg;
             }
@@ -328,7 +357,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Modo Headless / Teste via Linha de Comando
-    if (argc > 1 && (std::string(argv[1]) == "--test" || std::string(argv[1]) == "--benchmark" || std::string(argv[1]) == "--cli")) {
+    if (has_flag("--test") || has_flag("--benchmark") || has_flag("--cli")) {
         std::cout << "===========================================================" << std::endl;
         std::cout << "  Escalonador Inteligente de Horários" << std::endl;
         std::cout << "  Modo Linha de Comando / Verificação Automática" << std::endl;
@@ -342,11 +371,11 @@ int main(int argc, char* argv[]) {
         scheduler::model::InstitutionData data;
         std::string filename;
         std::string save_filename;
-        for (int i = 2; i < argc; ++i) {
-            std::string arg = argv[i];
+        for (size_t i = 0; i < positional_args.size(); ++i) {
+            const std::string& arg = positional_args[i];
             if (arg == "--max-memory" || arg == "--time-limit" || arg == "--save") {
-                if (arg == "--save" && i + 1 < argc) {
-                    save_filename = argv[i + 1];
+                if (arg == "--save" && i + 1 < positional_args.size()) {
+                    save_filename = positional_args[i + 1];
                 }
                 ++i;
                 continue;
@@ -477,9 +506,12 @@ int main(int argc, char* argv[]) {
         return (stats.status == "OPTIMAL" || stats.status == "FEASIBLE") ? 0 : 1;
     }
 
-    if (argc > 1 && std::string(argv[1]) == "--render-screenshots") {
+    if (has_flag("--render-screenshots")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QApplication app(argc, argv);
+        app.setApplicationName("EscalonadoEscalonador_de_horario");
+        app.setOrganizationName("EscalonadoEscalonador_de_horario");
+        scheduler::ui::TranslationManager::instance().initialize(app, QString::fromStdString(cli_lang));
         scheduler::ui::ModernTheme::applyTheme(app);
 
         scheduler::model::InstitutionData inst;
@@ -527,6 +559,8 @@ int main(int argc, char* argv[]) {
     //app.setApplicationDisplayName("Escalonador Inteligente de Horários");
     app.setOrganizationName("EscalonadoEscalonador_de_horario");
     app.setApplicationVersion("1.0.0");
+
+    scheduler::ui::TranslationManager::instance().initialize(app, QString::fromStdString(cli_lang));
 
     // Aplica tema visual nativo do sistema / KDE Plasma
     scheduler::ui::ModernTheme::applyTheme(app);

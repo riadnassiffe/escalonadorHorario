@@ -6,10 +6,21 @@ from typing import Any
 
 from jinja2 import Template
 
+from app.i18n import (
+    DEFAULT_LOCALE,
+    day_long_names,
+    day_short_names,
+    normalize_locale,
+    regime_semester_label,
+    room_type_label,
+    semester_allocated_label,
+    shift_label,
+    solver_status_label,
+    t,
+)
 from app.services.conflict_engine import ProjectSnapshot
 from app.services.time_utils import (
     ALL_DAYS,
-    DAY_LONG_NAMES,
     compute_implicit_breaks,
     format_duration_ms,
     minutes_to_time_str,
@@ -17,67 +28,45 @@ from app.services.time_utils import (
 )
 
 
-def _regime_semestre_label(aloc: dict[str, Any]) -> str:
-    if aloc.get("regime") == "ANUAL":
-        return "Anual"
-    sem = aloc.get("semestre")
-    sem_aloc = aloc.get("semestre_alocado", 1)
-    if sem == "1" or sem_aloc == 1:
-        return "Semestral (1º Sem)"
-    if sem == "2" or sem_aloc == 2:
-        return "Semestral (2º Sem)"
-    return "Semestral"
-
-
-def export_csv_report(snap: ProjectSnapshot) -> str:
+def export_csv_report(snap: ProjectSnapshot, locale: str = DEFAULT_LOCALE) -> str:
+    loc = normalize_locale(locale)
     buf = io.StringIO()
     writer = csv.writer(buf, delimiter=";", lineterminator="\n")
-    writer.writerow([
-        "Aula_ID",
-        "Disciplina",
-        "Tipo",
-        "Regime",
-        "Semestre",
-        "Dia",
-        "Inicio",
-        "Fim",
-        "Duracao_Min",
-        "Professores",
-        "Turmas",
-        "Salas",
-        "Fixada",
-    ])
+    writer.writerow(t("csv.header", loc))
+    day_shorts = day_short_names(loc)
+    yes_label = t("bool.yes", loc)
+    no_label = t("bool.no", loc)
     for a in snap.alocacoes:
         sem_aloc = a.get("semestre_alocado", 1)
-        sem_label = "Ano Todo" if sem_aloc == 3 else ("2º Sem" if sem_aloc == 2 else "1º Sem")
+        sem_label = semester_allocated_label(int(sem_aloc), loc)
         profs = ", ".join(snap.professores.get(p, {}).get("nome", p) for p in a.get("professores", []))
-        turmas = ", ".join(snap.turmas.get(t, {}).get("nome", t) for t in a.get("turmas", []))
+        turmas = ", ".join(snap.turmas.get(t_code, {}).get("nome", t_code) for t_code in a.get("turmas", []))
         salas = ", ".join(snap.salas.get(s, {}).get("nome", s) for s in a.get("salas", []))
         dur = int(a["end_min"]) - int(a["start_min"])
         writer.writerow([
             a["aula_id"],
             a["disciplina_nome"],
             a.get("tipo", "TEORICA"),
-            _regime_semestre_label(a),
+            regime_semester_label(a, loc),
             sem_label,
-            a["dia"],
+            day_shorts.get(a["dia"], a["dia"]),
             minutes_to_time_str(a["start_min"]),
             minutes_to_time_str(a["end_min"]),
             dur,
             profs,
             turmas,
             salas,
-            "SIM" if a.get("is_pinned") else "NAO",
+            yes_label if a.get("is_pinned") else no_label,
         ])
     return buf.getvalue()
 
 
 HTML_TEMPLATE = Template("""<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="{{ html_lang }}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Grade Horária - {{ project_name }}</title>
+<title>{{ labels.title }}</title>
 <style>
   :root {
     --bg: #f8fafc; --card: #ffffff; --border: #cbd5e1; --text: #0f172a;
@@ -111,15 +100,15 @@ HTML_TEMPLATE = Template("""<!DOCTYPE html>
 <body>
   <div class="header">
     <h1>{{ project_name }}</h1>
-    <p class="subtitle">Relatório Gerado pelo Escalonador Inteligente de Horários</p>
+    <p class="subtitle">{{ labels.subtitle }}</p>
   </div>
   <div class="kpis">
-    <div class="kpi"><div class="kpi-label">Status</div><div class="kpi-val">{{ stats.get("status", "NAO_EXECUTADO") }}</div></div>
-    <div class="kpi"><div class="kpi-label">Tempo</div><div class="kpi-val">{{ tempo_execucao_formatado }}</div></div>
-    <div class="kpi"><div class="kpi-label">Aulas Alocadas</div><div class="kpi-val">{{ stats.get("total_aulas_alocadas", 0) }} / {{ stats.get("total_aulas_esperadas", 0) }}</div></div>
-    <div class="kpi"><div class="kpi-label">Janelas Profs (J)</div><div class="kpi-val">{{ stats.get("penalidade_janelas_J", 0) }} min</div></div>
-    <div class="kpi"><div class="kpi-label">Dias Trabalhados (D)</div><div class="kpi-val">{{ stats.get("penalidade_dias_D", 0) }}</div></div>
-    <div class="kpi"><div class="kpi-label">Lacunas Turmas (JG)</div><div class="kpi-val">{{ stats.get("penalidade_lacunas_turma_JG", 0) }} min</div></div>
+    <div class="kpi"><div class="kpi-label">{{ labels.kpi_status }}</div><div class="kpi-val">{{ status_label }}</div></div>
+    <div class="kpi"><div class="kpi-label">{{ labels.kpi_time }}</div><div class="kpi-val">{{ tempo_execucao_formatado }}</div></div>
+    <div class="kpi"><div class="kpi-label">{{ labels.kpi_allocated }}</div><div class="kpi-val">{{ stats.get("total_aulas_alocadas", 0) }} / {{ stats.get("total_aulas_esperadas", 0) }}</div></div>
+    <div class="kpi"><div class="kpi-label">{{ labels.kpi_gaps }}</div><div class="kpi-val">{{ stats.get("penalidade_janelas_J", 0) }} min</div></div>
+    <div class="kpi"><div class="kpi-label">{{ labels.kpi_days }}</div><div class="kpi-val">{{ stats.get("penalidade_dias_D", 0) }}</div></div>
+    <div class="kpi"><div class="kpi-label">{{ labels.kpi_class_gaps }}</div><div class="kpi-val">{{ stats.get("penalidade_lacunas_turma_JG", 0) }} min</div></div>
   </div>
 
   {% for section in sections %}
@@ -129,7 +118,7 @@ HTML_TEMPLATE = Template("""<!DOCTYPE html>
     <table class="timetable">
       <thead>
         <tr>
-          <th>Horário</th>
+          <th>{{ labels.col_time }}</th>
           {% for d in days %}<th>{{ day_names[d] }}</th>{% endfor %}
         </tr>
       </thead>
@@ -138,7 +127,7 @@ HTML_TEMPLATE = Template("""<!DOCTYPE html>
         <tr class="{{ 'break-row' if row.is_break else '' }}">
           <td class="time-col">{{ row.label }}</td>
           {% if row.is_break %}
-            <td colspan="5">☕ INTERVALO</td>
+            <td colspan="5">{{ labels.break_label }}</td>
           {% else %}
             {% for d in days %}
             <td>
@@ -167,19 +156,21 @@ def export_html_report(
     snap: ProjectSnapshot,
     stats: dict[str, Any],
     salas_designadas: dict[str, str],
+    locale: str = DEFAULT_LOCALE,
 ) -> str:
+    loc = normalize_locale(locale)
     sections = []
 
     # 1. Turmas
-    for t_code, t in snap.turmas.items():
+    for t_code, turma_obj in snap.turmas.items():
         intervals_set: set[tuple[int, int]] = set()
         break_set: set[tuple[int, int]] = set()
         for a in snap.alocacoes:
             if t_code in a.get("turmas", []):
                 intervals_set.add((int(a["start_min"]), int(a["end_min"])))
-        for d in t.get("dias_letivos", ALL_DAYS):
-            exc = (t.get("excecoes_por_dia") or {}).get(d)
-            slots = exc.get("slots", []) if exc else (t.get("jornada_padrao") or {}).get("slots", [])
+        for d in turma_obj.get("dias_letivos", ALL_DAYS):
+            exc = (turma_obj.get("excecoes_por_dia") or {}).get(d)
+            slots = exc.get("slots", []) if exc else (turma_obj.get("jornada_padrao") or {}).get("slots", [])
             for s in slots:
                 intervals_set.add((time_str_to_minutes(s["inicio"]), time_str_to_minutes(s["fim"])))
             for br in compute_implicit_breaks(slots):
@@ -203,7 +194,7 @@ def export_html_report(
                             "tipo": a.get("tipo", "TEORICA"),
                             "is_pinned": a.get("is_pinned", False),
                             "meta": f"{profs} | {salas}",
-                            "regime_label": _regime_semestre_label(a),
+                            "regime_label": regime_semester_label(a, loc),
                         })
             rows.append({
                 "label": f"{minutes_to_time_str(s_m)} - {minutes_to_time_str(e_m)}",
@@ -211,10 +202,15 @@ def export_html_report(
                 "cells": cells,
             })
 
-        sala_teo = t.get("sala_teorica_id") or salas_designadas.get(t_code, "Auto")
+        sala_teo = turma_obj.get("sala_teorica_id") or salas_designadas.get(t_code, "Auto")
         sections.append({
-            "title": f"Turma: {t['nome']} ({t_code})",
-            "subtitle": f"Turno: {t.get('turno', 'MANHA')} | Sala Teórica Fixa: {sala_teo}",
+            "title": t("html.class_title", loc, name=turma_obj["nome"], code=t_code),
+            "subtitle": t(
+                "html.class_subtitle",
+                loc,
+                shift=shift_label(turma_obj.get("turno", "MANHA"), loc),
+                room=sala_teo,
+            ),
             "rows": rows,
         })
 
@@ -227,14 +223,14 @@ def export_html_report(
             cells = {d: [] for d in ALL_DAYS}
             for a in p_alocs:
                 if int(a["start_min"]) == s_m and int(a["end_min"]) == e_m:
-                    turmas = ", ".join(snap.turmas.get(t, {}).get("nome", t) for t in a.get("turmas", []))
+                    turmas = ", ".join(snap.turmas.get(tc, {}).get("nome", tc) for tc in a.get("turmas", []))
                     salas = ", ".join(snap.salas.get(s, {}).get("nome", s) for s in a.get("salas", []))
                     cells[a["dia"]].append({
                         "disciplina_nome": a["disciplina_nome"],
                         "tipo": a.get("tipo", "TEORICA"),
                         "is_pinned": a.get("is_pinned", False),
                         "meta": f"{turmas} | {salas}",
-                        "regime_label": _regime_semestre_label(a),
+                        "regime_label": regime_semester_label(a, loc),
                     })
             rows.append({
                 "label": f"{minutes_to_time_str(s_m)} - {minutes_to_time_str(e_m)}",
@@ -242,8 +238,8 @@ def export_html_report(
                 "cells": cells,
             })
         sections.append({
-            "title": f"Professor: {p['nome']} ({p_code})",
-            "subtitle": f"Total de aulas alocadas: {len(p_alocs)}",
+            "title": t("html.prof_title", loc, name=p["nome"], code=p_code),
+            "subtitle": t("html.prof_subtitle", loc, count=len(p_alocs)),
             "rows": rows,
         })
 
@@ -256,14 +252,14 @@ def export_html_report(
             cells = {d: [] for d in ALL_DAYS}
             for a in r_alocs:
                 if int(a["start_min"]) == s_m and int(a["end_min"]) == e_m:
-                    turmas = ", ".join(snap.turmas.get(t, {}).get("nome", t) for t in a.get("turmas", []))
+                    turmas = ", ".join(snap.turmas.get(tc, {}).get("nome", tc) for tc in a.get("turmas", []))
                     profs = ", ".join(snap.professores.get(p, {}).get("nome", p) for p in a.get("professores", []))
                     cells[a["dia"]].append({
                         "disciplina_nome": a["disciplina_nome"],
                         "tipo": a.get("tipo", "TEORICA"),
                         "is_pinned": a.get("is_pinned", False),
                         "meta": f"{turmas} | {profs}",
-                        "regime_label": _regime_semestre_label(a),
+                        "regime_label": regime_semester_label(a, loc),
                     })
             rows.append({
                 "label": f"{minutes_to_time_str(s_m)} - {minutes_to_time_str(e_m)}",
@@ -271,16 +267,37 @@ def export_html_report(
                 "cells": cells,
             })
         sections.append({
-            "title": f"Sala: {r['nome']} ({r_code})",
-            "subtitle": f"Tipo: {r.get('tipo', 'TEORICA')} | Capacidade: {r.get('capacidade', 40)}",
+            "title": t("html.room_title", loc, name=r["nome"], code=r_code),
+            "subtitle": t(
+                "html.room_subtitle",
+                loc,
+                room_type=room_type_label(r.get("tipo", "TEORICA"), loc),
+                capacity=r.get("capacidade", 40),
+            ),
             "rows": rows,
         })
 
+    labels = {
+        "title": t("html.title", loc, project_name=project_name),
+        "subtitle": t("html.subtitle", loc),
+        "kpi_status": t("html.kpi_status", loc),
+        "kpi_time": t("html.kpi_time", loc),
+        "kpi_allocated": t("html.kpi_allocated", loc),
+        "kpi_gaps": t("html.kpi_gaps", loc),
+        "kpi_days": t("html.kpi_days", loc),
+        "kpi_class_gaps": t("html.kpi_class_gaps", loc),
+        "col_time": t("html.col_time", loc),
+        "break_label": t("html.break_label", loc),
+    }
+    raw_status = str((stats or {}).get("status", "NAO_EXECUTADO"))
     return HTML_TEMPLATE.render(
+        html_lang=loc,
+        labels=labels,
         project_name=project_name,
         stats=stats or {},
+        status_label=solver_status_label(raw_status, loc),
         tempo_execucao_formatado=format_duration_ms(float((stats or {}).get("tempo_execucao_ms", 0) or 0)),
         sections=sections,
         days=ALL_DAYS,
-        day_names=DAY_LONG_NAMES,
+        day_names=day_long_names(loc),
     )
