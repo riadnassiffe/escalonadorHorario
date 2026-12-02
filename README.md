@@ -1,21 +1,3 @@
-+++
-title = "School Timetable Planner"
-date = 2026-12-01T14:15:59
-updated = 2026-12-11T14:53:59
-description = "The school timetable is a wellknow problem with a proposed solution on the project [School Time Scheduler](@/projects/time_schedule/index.md)."
-
-[taxonomies]
-tags = ["Optimization", "Timetable"]
-
-[extra]
-giscus = true
-quick_navigation_buttons = true
-toc = true
-mermaid = true
-katex = true
-+++
-
-
 # School Timetable Planner
 
 This software aims to generate, edit, and optimize timetables for schools and universities. It tries to consider teachers' preferences and the needs of the school or university. Its core uses **C++** to implement a desktop GUI and solve an integer optimization problem. It supports the following solvers: **Google OR-Tools CP-SAT**, **HiGHS**, **SCIP**, **NVIDIA cuOpt**, and a **Greedy Constructive Heuristic**. You can access the solver through three interfaces:
