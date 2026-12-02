@@ -1,10 +1,28 @@
++++
+title = "School Timetable Planner"
+date = 2026-12-01T14:15:59
+updated = 2026-12-11T14:53:59
+description = "The school timetable is a wellknow problem with a proposed solution on the project [School Time Scheduler](@/projects/time_schedule/index.md)."
+
+[taxonomies]
+tags = ["Optimization", "Timetable"]
+
+[extra]
+giscus = true
+quick_navigation_buttons = true
+toc = true
+mermaid = true
+katex = true
++++
+
+
 # School Timetable Planner
 
-This software aims to be a solution to generate, edit, and optimize school timetables at university and schools. It tries to consider teachers' preferences and the school's or university's needs.The system has in it's core and interger optimizatino problem, witten in em **C++20** with multiles solvers enablade to solve the problem(**Google OR-Tools CP-SAT**, **HiGHS**, **SCIP**, **NVIDIA cuOpt** e **Heurística Construtiva Gulosa**), it is possible to access the solver by tree interfaces:
+This software aims to generate, edit, and optimize timetables for schools and universities. It tries to consider teachers' preferences and the needs of the school or university. Its core uses **C++** to implement a desktop GUI and solve an integer optimization problem. It supports the following solvers: **Google OR-Tools CP-SAT**, **HiGHS**, **SCIP**, **NVIDIA cuOpt**, and a **Greedy Constructive Heuristic**. You can access the solver through three interfaces:
 
-1. **Desktop application(`escalonadorHorarios`)** — Interface gráfica nativa em **Qt 6** com suporte a execução em modo CLI.
-2. **CLI Headless (`escalonador_solver_cli`)** — Binário leve sem dependência de Qt para automação, filas e workers.
-3. **Web Plataform(`web/`)** — Sistema multiusuário com **FastAPI**, **PostgreSQL**, **Redis**, **Celery** e **React 19 + TypeScript + Tailwind CSS**. (**`UNDER DEVELOPMENT`**)
+1. **Desktop Application (`escalonadorHorarios`)** — A desktop version that uses **Qt 6**.
+2. **Headless CLI (`escalonador_solver_cli`)** — An executable without a GUI. It supports automated runs with queues and workers.
+3. **Web Platform (`web/`)** — A multi-user interface that uses **FastAPI**, **PostgreSQL**, **Redis**, **Celery**, and **React 19 + TypeScript + Tailwind CSS**. Teachers can use it to mark their preferences. (**`UNDER DEVELOPMENT`**)
 
 ```mermaid
 flowchart LR
@@ -16,247 +34,248 @@ flowchart LR
     API <--> WEB["React 19 Frontend (TypeScript)"]
 ```
 
-### Complementar Documentation (Given to the AI to start written the code)
-- [Math Model (`modelo.md`)](modelo.md) — Formulação completa, variáveis, restrições (R1–R11), função objetivo e matriz de rastreabilidade.
-- [System Requirements (`requisitos.md`)](requisitos.md) — Requisitos funcionais, não-funcionais e regras acadêmicas.
-- [Desktop UI (`ui.md`)](ui.md) — Detalhamento dos menus, temas, diálogos e visualização interativa em Qt 6.
-- [Web Plataform (`web/README.md`)](web/README.md) — Guia de desenvolvimento local e implantação da versão Web.
 
-OBS: This documentos was innitially write by me, and changed with AI interation durin the planning stage.
+### Supplementary Documentation (Given to the AI to Start Writing the Code)
+- [Math Model (`modelo.md`)](modelo.md) — Describes the optimization problem.
+- [System Requirements (`requisitos.md`)](requisitos.md) — Lists the functional and non-functional requirements.
+- [Desktop UI (`ui.md`)](ui.md) — Defines the desktop GUI.
+- [Web Platform (`web/README.md`)](web/README.md) — Gives instructions to implement the web version.
+
+Note: I initially wrote these documents and updated them with AI during the planning stage.
 
 ---
 
-## 🖼️ Prévia da Interface
+## 🖼️ Desktop GUI Preview
 
-| Janela Principal e Grade Semanal | Diálogo de Otimização e Solvers |
+| Main Window and Weekly Schedule | Optimization and Solvers Dialog |
 | :---: | :---: |
-| ![Janela Principal](img/kde_mainwindow.png) | ![Diálogo de Otimização](img/kde_optimize_dialog.png) |
-| **Editor de Professor** | **Editor de Turma e Slots Letivos** |
-| ![Editor de Professor](img/kde_prof_dialog.png) | ![Editor de Turma](img/kde_turma_dialog.png) |
+| ![Main Window](kde_mainwindow.png) | ![Optimization Dialog](kde_optimize_dialog.png) |
+| **Teacher Editor** | **Class and Teaching Slots Editor** |
+| ![Teacher Editor](kde_prof_dialog.png) | ![Class Editor](kde_turma_dialog.png) |
 
 ---
 
-## 🚀 Características Principais e Modelo Matemático
+## 🚀 Key Features and Mathematical Model
 
-1. **Slots Letivos Configuráveis com Precisão de 1 Minuto**
-   - Linha do tempo contínua em minutos inteiros a partir da meia-noite (`[0, 1440)`, `MINUTES_PER_DAY = 1440`).
-   - Cada turma $g$ e dia letivo $d$ define sua sequência ordenada de slots $\mathcal{K}_{g,d}$ com intervalos semiabertos $[t^{ini}_{g,d,k}, t^{fim}_{g,d,k})$ e durações arbitrárias (ex.: 42, 45, 50, 60 min), exigindo correspondência exata com a duração da aula ($\Delta_{g,d,k} = \ell_a$).
-   - **Intervalos implícitos**: qualquer lacuna entre o término de um slot e o início do próximo representa automaticamente um intervalo de recreio ou almoço, sem ser penalizada como janela de turma.
-   - Checagem de sobreposição em tempo real por interseção de intervalos, suportando turmas com grades distintas e desalinhadas.
+1. **Configurable Teaching Slots with 1-Minute Precision**
+   - Continuous timeline in integer minutes starting from midnight (`[0, 1440)`, `MINUTES_PER_DAY = 1440`).
+   - Each class group $g$ and school day $d$ defines its ordered sequence of slots $\mathcal{K}\_{g,d}$ with half-open intervals $[t^{ini}\_{g,d,k}, t^{fim}\_{g,d,k})$ and arbitrary durations (e.g., 42, 45, 50, 60 min), requiring an exact match with the lesson duration ($\Delta\_{g,d,k} = \ell\_a$).
+   - **Implicit breaks**: any gap between the end of one slot and the start of the next automatically represents a recess or lunch break, without being penalized as a class idle gap.
+   - Real-time overlap checking via interval intersection, supporting class groups with distinct and unaligned schedules.
 
-2. **Regimes Anuais e Semestrais (Otimização Multi-Semestre)**
-   - Suporte nativo a disciplinas **Anuais** e **Semestrais** (1º e 2º semestres).
-   - Quatro escopos de otimização: `TODAS_SEM_FILTRO`, `SEMESTRE_1`, `SEMESTRE_2` e `AMBOS_INTEGRADO`.
-   - Sincronização automática de disciplinas anuais entre o 1º e o 2º semestre (`sincronizar_anuais_entre_semestres`), permitindo que disciplinas semestrais compartilhem os mesmos horários e salas em semestres distintos sem conflito.
+2. **Annual and Semester Regimes (Multi-Semester Optimization)**
+   - Native support for **Annual** and **Semester** subjects (1st and 2nd semesters).
+   - Four optimization scopes: `TODAS_SEM_FILTRO`, `SEMESTRE_1`, `SEMESTRE_2`, and `AMBOS_INTEGRADO`.
+   - Automatic synchronization of annual subjects between the 1st and 2nd semesters (`sincronizar_anuais_entre_semestres`), allowing semester subjects to share the same time slots and rooms across different semesters without conflict.
 
-3. **Preferências e Regras Docentes**
-   - Disponibilidade contínua por dia da semana ($\mathcal{V}_{p,d}$) e carga horária máxima diária ($M_{p,d}$).
-   - **Preferência semanal por dia**: notas inteiras $\omega_{p,d} \in \{0, 1, \dots, 10\}$ de Segunda a Sexta, com dois modelos de penalidade configuráveis (`POR_DIA_TRABALHADO` e `POR_MINUTO_AULA`).
-   - **Turnos pretendidos** ($\pi_{p,d,h} \in \{0, 1\}$ para `MANHA`, `TARDE`, `NOITE`) e **aversão individual a janelas** ($\alpha_p \in \{0, \dots, 10\}$).
+3. **Teacher Preferences and Rules**
+   - Continuous availability per day of the week ($\mathcal{V}\_{p,d}$) and maximum daily workload ($M\_{p,d}$).
+   - **Weekly preference per day**: integer scores $\omega\_{p,d} \in \\{0, 1, \dots, 10\\}$ from Monday to Friday, with two configurable penalty models (`POR_DIA_TRABALHADO` and `POR_MINUTO_AULA`).
+   - **Preferred shifts** ($\pi\_{p,d,h} \in \\{0, 1\\}$ for `MANHA`, `TARDE`, `NOITE`) and **individual idle gap aversion** ($\alpha\_p \in \\{0, \dots, 10\\}$).
 
-4. **Sala Teórica Fixa por Turma e Salas Alternativas**
-   - Cada turma mantém a mesma sala teórica durante toda a semana (pré-definida no cadastro ou escolhida automaticamente pelo solver via variáveis binárias $z_{g,r}$).
-   - Precedência de salas alternativas explícitas para laboratórios e atividades especiais sem alterar a sala-base da turma.
+4. **Fixed Theory Room per Class Group and Alternative Rooms**
+   - Each class group keeps the same home classroom throughout the week (predefined in registration or automatically chosen by the solver via binary variables $z\_{g,r}$).
+   - Explicit precedence of alternative rooms for laboratories and special activities without changing the class group's base room.
 
-5. **Restrições Rígidas e Opcionais (R1–R11)**
-   - **R1**: Alocação única de cada aula ($\sum_{c \in \mathcal{C}_a} x_{a,c} = 1$).
-   - **R2–R4**: Não sobreposição real de professores, turmas e salas (`AddNoOverlap` no CP-SAT e cliques temporais no MILP).
-   - **R5–R8**: Sala teórica fixa ($z_{g,r}$), carga máxima diária docente ($M_{p,d}$), preservação de aulas fixadas manualmente (*pinning*) e sincronização de disciplinas anuais entre semestres.
-   - **R9 (Opcional)**: Preenchimento integral dos slots letivos da turma (`preenchimento_integral_jornada`).
-   - **R10 (Opcional)**: Limite diário de aulas da mesma disciplina por turma (`distribuir_disciplinas_na_semana`).
-   - **R11 (Configurável)**: Agrupamento em blocos consecutivos (`exigir_aulas_consecutivas_rigido` como restrição rígida ou apenas como termo de benefício na função objetivo).
+5. **Hard and Optional Constraints (R1–R11)**
+   - **R1**: Unique allocation of each lesson ($\sum\_{c \in \mathcal{C}\_a} x\_{a,c} = 1$).
+   - **R2–R4**: True non-overlap for teachers, class groups, and rooms (`AddNoOverlap` in CP-SAT and time cliques in MILP).
+   - **R5–R8**: Fixed theory room ($z\_{g,r}$), maximum daily teacher workload ($M\_{p,d}$), preservation of manually pinned lessons (*pinning*), and synchronization of annual subjects across semesters.
+   - **R9 (Optional)**: Full occupancy of the class group's teaching slots (`preenchimento_integral_jornada`).
+   - **R10 (Optional)**: Daily limit on lessons of the same subject per class group (`distribuir_disciplinas_na_semana`).
+   - **R11 (Configurable)**: Grouping into consecutive blocks (`exigir_aulas_consecutivas_rigido` as a hard constraint or solely as a benefit term in the objective function).
 
-6. **Função Objetivo Multicritério (7 Critérios) e Warm Start**
-   $$\min Z = \lambda_J\, J_{min} + \lambda_D\, D_{prof} + \lambda_P\, P_{hora} + \lambda_W\, W + 10\,\lambda_T\, T_{prof} + \lambda_G\, J_{G,min} - 50\,\lambda_C\, C_{consec}$$
-   - $J_{min}$ (`lambda_janelas`, padrão `8`): Janelas ociosas dos professores em minutos reais (ponderadas por $\alpha_p$).
-   - $D_{prof}$ (`lambda_dias`, padrão `5`): Concentração das aulas em menos dias presenciais.
-   - $P_{hora}$ (`lambda_preferencias`, padrão `3`): Respeito às preferências de faixas horárias.
-   - $W$ (`lambda_preferencia_dias`, padrão `7`): Priorização dos dias preferidos pelos professores.
-   - $T_{prof}$ (`lambda_preferencia_turnos`, padrão `8`): Respeito aos turnos pretendidos pelos professores.
-   - $J_{G,min}$ (`lambda_lacunas_turma`, padrão `2`): Minimização de lacunas internas nos slots das turmas em minutos.
-   - $C_{consec}$ (`lambda_aulas_consecutivas`, padrão `8`): Benefício subtrativo por agrupar aulas consecutivas no mesmo turno.
-   - **Warm Start (`usar_distribuicao_como_entrada`)**: Utiliza a grade atual em tela como solução inicial (*hint* / solução primal) para acelerar e guiar a reotimização.
+6. **Multi-Criteria Objective Function (7 Criteria) and Warm Start**
+   $$\min Z = \lambda\_J\\, J\_{min} + \lambda\_D\\, D\_{prof} + \lambda\_P\\, P\_{hora} + \lambda\_W\\, W + 10\\,\lambda\_T\\, T\_{prof} + \lambda\_G\\, J\_{G,min} - 50\\,\lambda\_C\\, C\_{consec}$$
+   - $J\_{min}$ (`lambda_janelas`, default `8`): Teacher idle gaps in actual minutes (weighted by $\alpha\_p$).
+   - $D\_{prof}$ (`lambda_dias`, default `5`): Concentration of lessons into fewer on-site days.
+   - $P\_{hora}$ (`lambda_preferencias`, default `3`): Adherence to preferred time ranges.
+   - $W$ (`lambda_preferencia_dias`, default `7`): Prioritization of teachers' preferred days.
+   - $T\_{prof}$ (`lambda_preferencia_turnos`, default `8`): Adherence to teachers' preferred shifts.
+   - $J\_{G,min}$ (`lambda_lacunas_turma`, default `2`): Minimization of internal gaps in class groups' slots in minutes.
+   - $C\_{consec}$ (`lambda_aulas_consecutivas`, default `8`): Subtractive benefit for grouping consecutive lessons in the same shift.
+   - **Warm Start (`usar_distribuicao_como_entrada`)**: Uses the current on-screen timetable as an initial solution (*hint* / primal solution) to accelerate and guide re-optimization.
 
-7. **Interface Interativa (Desktop & Web) e Exportação de Relatórios**
-   - **Desktop Qt 6**: 4 perspectivas de visualização (Turma, Professor, Sala, Visão Geral), edição manual (mover, trocar/*swap*, alterar sala, alocar manualmente, fixar/*pin*), busca em tempo real, 4 temas visuais (incluindo Escuro Moderno) e exportação em **HTML**, **CSV** e **JSON**.
-   - **Plataforma Web**: gerenciamento multi-projetos, edição por *drag-and-drop*, execução assíncrona em fila com progresso em tempo real, autenticação JWT com recuperação de senha e **Portal do Professor**.
+7. **Interactive Interface (Desktop & Web) and Report Export**
+   - **Qt 6 Desktop**: 4 viewing perspectives (Class, Teacher, Room, Overview), manual editing (move, *swap*, change room, manual allocation, *pin*), real-time search, 4 visual themes (including Modern Dark), and export to **HTML**, **CSV**, and **JSON**.
+   - **Web Platform**: multi-project management, *drag-and-drop* editing, asynchronous queued execution with real-time progress, JWT authentication with password recovery, and **Teacher Portal**.
 
 ---
 
-## ⚙️ Motores de Otimização (Solvers)
+## ⚙️ Optimization Engines (Solvers)
 
-| Chave (`OptimizationConfig`) | Flag CLI (`escalonadorHorarios`) | Paradigma / Descrição |
+| Key (`OptimizationConfig`) | CLI Flag (`escalonadorHorarios`) | Paradigm / Description |
 | :--- | :--- | :--- |
-| `CP_SAT` *(padrão)* | `--cpsat` | **Google OR-Tools CP-SAT** — Programação por restrições exata com `AddNoOverlap` e Warm Start via `AddHint`. |
-| `HIGHS` | `--highs` | **HiGHS** — Solver MILP nativo de alta performance com matriz esparsa e Warm Start. |
-| `SCIP` | `--scip` | **SCIP** — Programação inteira mista e por restrições (Branch-and-Cut) via API C nativa com Warm Start. |
-| `CUOPT` | `--cuopt` | **NVIDIA cuOpt** — Otimização acelerada por GPU via `libcuopt.so` + exportação automática de `grade_cuopt_model.mps` (com fallback automático para HiGHS integrado caso a GPU/biblioteca não esteja presente). |
-| `GREEDY_HEURISTIC` | `--greedy` | **Heurística Construtiva Gulosa** — Resolução rápida por prioridades e grau de restrição, útil para diagnósticos ou semente inicial. |
-| `MILP` | `--milp` | Alias de compatibilidade para formulação MILP (HiGHS/SCIP). |
+| `CP_SAT` *(default)* | `--cpsat` | **Google OR-Tools CP-SAT** — Exact constraint programming with `AddNoOverlap` and Warm Start via `AddHint`. |
+| `HIGHS` | `--highs` | **HiGHS** — High-performance native MILP solver with sparse matrix and Warm Start. |
+| `SCIP` | `--scip` | **SCIP** — Mixed-integer and constraint programming (Branch-and-Cut) via native C API with Warm Start. |
+| `CUOPT` | `--cuopt` | **NVIDIA cuOpt** — GPU-accelerated optimization via `libcuopt.so` + automatic export of `grade_cuopt_model.mps` (with automatic fallback to built-in HiGHS if the GPU/library is not present). |
+| `GREEDY_HEURISTIC` | `--greedy` | **Greedy Constructive Heuristic** — Fast solving by priorities and constraint degree, useful for diagnostics or an initial seed. |
+| `MILP` | `--milp` | Compatibility alias for the MILP formulation (HiGHS/SCIP). |
 
-**Controles de Execução e Recursos:**
-- **Tempo limite**: configurável em segundos (`--time-limit <SEG>`) ou ilimitado (`sem_limite_tempo`).
-- **Memória RAM**: teto configurável em MB (`--max-memory <MB>`, padrão `2048` MB) ou irrestrito (`--unlimited-memory`).
-- **Paralelismo**: número de threads configurável (`num_threads`, padrão `4`).
+**Execution and Resource Controls:**
+- **Time limit**: configurable in seconds (`--time-limit <SEC>`) or unlimited (`sem_limite_tempo`).
+- **RAM memory**: configurable cap in MB (`--max-memory <MB>`, default `2048` MB) or unrestricted (`--unlimited-memory`).
+- **Parallelism**: configurable thread count (`num_threads`, default `4`).
 
 ---
 
-## 📦 Pré-requisitos, Bibliotecas e Ferramentas de Compilação
+## 📦 Prerequisites, Libraries, and Build Tools
 
-O arquivo [`conanfile.txt`](conanfile.txt) declara diretamente apenas `or-tools/9.15` e `nlohmann_json/3.12.0`. Todas as demais ferramentas e bibliotecas de sistema, interface gráfica, solvers ou plataforma Web precisam estar disponíveis no ambiente conforme a tabela abaixo:
+The [`conanfile.txt`](conanfile.txt) file directly declares only `or-tools/9.15` and `nlohmann_json/3.12.0`. All other system tools and libraries, GUI, solvers, or Web platform components must be available in the environment as shown in the table below:
 
-| Ferramenta / Biblioteca | Versão | Onde é usada | Origem |
+| Tool / Library | Version | Where It Is Used | Source |
 | :--- | :--- | :--- | :--- |
-| **GCC (`gcc` / `g++`)** *(ou Clang / MSVC)* | GCC 11+ / Clang 14+ / MSVC 2022 | Compilação C++20 do núcleo, CLI e GUI | Sistema |
-| **CMake** | `3.20+` | Configuração do build C++ | Sistema |
-| **Ninja** *(ou Make)* | `1.10+` | Sistema de compilação rápida | Sistema |
-| **pkg-config** | Atual | Localização de bibliotecas C/C++ | Sistema |
-| **Conan** | `2.x` (`>=2.4`) | Gerenciador de pacotes C++ (`or-tools/9.15`, `nlohmann_json/3.12.0`) | `pip` / `uv` |
-| **HiGHS** | `1.12+` | Solver MILP nativo (`highs::highs`, `Highs.h`) | Conan *(transitivo)* ou instalação manual |
-| **SCIP** | `10.0+` | Solver MILP/CP nativo (`scip::scip`, `scip/scip.h`) | Conan *(transitivo)* ou instalação manual |
-| **Qt 6** (`Core`, `Gui`, `Widgets`, `Svg`) | `6.5+` | Interface Gráfica Desktop (`BUILD_DESKTOP_GUI=ON`) | Sistema *(dispensável com `-DBUILD_DESKTOP_GUI=OFF`)* |
-| **uv** | Atual | Gerenciamento de ambientes Python (Web Backend e scripts cuOpt/CVXPY) | Instalador oficial / `pip` |
-| **Python** | `3.12` (Web) / `>=3.14` (scripts GPU) | Backend Web, Conan e scripts auxiliares | Sistema / `uv` |
-| **Node.js & npm** | Node `20+` / npm `10+` | Frontend Web (`web/frontend`) | Sistema |
-| **PostgreSQL** | `16` | Banco de dados da Plataforma Web | Sistema ou Docker |
-| **Redis** | `7` | Broker e cache das filas Celery na Plataforma Web | Sistema ou Docker |
-| **Docker & Docker Compose** | Atual | Stack Web em containers, cross-compile Windows e container cuOpt | Opcional |
-| **NVIDIA cuOpt (`libcuopt.so` / CUDA 13)** | `26.10+` | Aceleração em GPU NVIDIA (fallback automático para HiGHS se ausente) | Opcional |
-| **Doxygen** | Atual | Geração da documentação HTML da API C++ ([`Doxyfile`](Doxyfile)) | Opcional |
+| **GCC (`gcc` / `g++`)** *(or Clang / MSVC)* | GCC 11+ / Clang 14+ / MSVC 2022 | C++20 compilation of core, CLI, and GUI | System |
+| **CMake** | `3.20+` | C++ build configuration | System |
+| **Ninja** *(or Make)* | `1.10+` | Fast build system | System |
+| **pkg-config** | Current | Locating C/C++ libraries | System |
+| **Conan** | `2.x` (`>=2.4`) | C++ package manager (`or-tools/9.15`, `nlohmann_json/3.12.0`) | `pip` / `uv` |
+| **HiGHS** | `1.12+` | Native MILP solver (`highs::highs`, `Highs.h`) | Conan *(transitive)* or manual install |
+| **SCIP** | `10.0+` | Native MILP/CP solver (`scip::scip`, `scip/scip.h`) | Conan *(transitive)* or manual install |
+| **Qt 6** (`Core`, `Gui`, `Widgets`, `Svg`) | `6.5+` | Desktop GUI (`BUILD_DESKTOP_GUI=ON`) | System *(optional with `-DBUILD_DESKTOP_GUI=OFF`)* |
+| **uv** | Current | Python environment management (Web Backend and cuOpt/CVXPY scripts) | Official installer / `pip` |
+| **Python** | `3.12` (Web) / `>=3.14` (GPU scripts) | Web Backend, Conan, and auxiliary scripts | System / `uv` |
+| **Node.js & npm** | Node `20+` / npm `10+` | Web Frontend (`web/frontend`) | System |
+| **PostgreSQL** | `16` | Web Platform database | System or Docker |
+| **Redis** | `7` | Celery queue broker and cache in the Web Platform | System or Docker |
+| **Docker & Docker Compose** | Current | Containerized Web stack, Windows cross-compile, and cuOpt container | Optional |
+| **NVIDIA cuOpt (`libcuopt.so` / CUDA 13)** | `26.10+` | NVIDIA GPU acceleration (automatic fallback to HiGHS if absent) | Optional |
+| **Doxygen** | Current | HTML API documentation generation for C++ ([`Doxyfile`](Doxyfile)) | Optional |
 
-### Instalação Rápida por Plataforma
+### Quick Installation by Platform
 
 #### Ubuntu / Debian (Linux)
 ```bash
-# Compilação C++20 + Interface Gráfica Qt 6:
+# C++20 compilation + Qt 6 GUI:
 sudo apt update && sudo apt install -y build-essential gcc g++ cmake ninja-build pkg-config git python3 python3-pip qt6-base-dev libqt6svg6
 
-# Gerenciadores Conan 2 e uv:
+# Conan 2 and uv managers:
 pip install --user conan uv
-# (Alternativa oficial para o uv: curl -LsSf https://astral.sh/uv/install.sh | sh)
+# (Official alternative for uv: curl -LsSf https://astral.sh/uv/install.sh | sh)
 
-# Plataforma Web local (caso não use Docker para PostgreSQL 16 / Redis 7):
+# Local Web Platform (if not using Docker for PostgreSQL 16 / Redis 7):
 sudo apt install -y postgresql-16 redis-server nodejs npm
 ```
 
 #### Fedora (Linux)
 ```bash
-# Compilação C++20 + Interface Gráfica Qt 6:
+# C++20 compilation + Qt 6 GUI:
 sudo dnf install -y gcc gcc-c++ cmake ninja-build pkgconf git python3 python3-pip qt6-qtbase-devel qt6-qtsvg
 
-# Gerenciadores Conan 2 e uv:
+# Conan 2 and uv managers:
 pip install --user conan uv
 
-# Plataforma Web local (caso não use Docker):
+# Local Web Platform (if not using Docker):
 sudo dnf install -y postgresql-server redis nodejs npm
 ```
 
 #### Windows (MSVC 2022)
-- **Visual Studio 2022** (carga de trabalho *"Desenvolvimento para Desktop com C++"*), **CMake 3.20+**, **Ninja**.
-- **Qt 6** (`msvc2022_64`, via Qt Online Installer ou `aqtinstall`, ex.: `C:\Qt\6.8.0\msvc2022_64`).
-- **Python 3** + `pip install conan uv`, **Node.js / npm** e **Docker Desktop** (opcional, para PostgreSQL 16 + Redis 7).
+- **Visual Studio 2022** (*"Desktop development with C++"* workload), **CMake 3.20+**, **Ninja**.
+- **Qt 6** (`msvc2022_64`, via Qt Online Installer or `aqtinstall`, e.g., `C:\Qt\6.8.0\msvc2022_64`).
+- **Python 3** + `pip install conan uv`, **Node.js / npm**, and **Docker Desktop** (optional, for PostgreSQL 16 + Redis 7).
 
-### Detalhes sobre HiGHS e SCIP (Conan vs. Instalação Manual)
-- **Usando Conan 2 (fluxo padrão)**: Embora não estejam listados diretamente em [`conanfile.txt`](conanfile.txt), o pacote `or-tools/9.15` do Conan Center já instala **HiGHS** (`highs/1.12.0`) e **SCIP** (`scip/10.0.2`) como dependências transitivas, gerando `highs-config.cmake` e `scip-config.cmake` em `build/Release/generators/`.
-- **Compilando sem Conan (ou com OR-Tools do sistema/customizado)**: O [`CMakeLists.txt`](CMakeLists.txt) vincula explicitamente `highs::highs` e `scip::scip` (`<Highs.h>` e `<scip/scip.h>`). Se você não usar o grafo completo do Conan, instale-os manualmente e aponte `-DCMAKE_PREFIX_PATH` para os diretórios de instalação:
-  - **HiGHS**: compile/instale a partir de [ERGO-Code/HiGHS](https://github.com/ERGO-Code/HiGHS) (fornece `Highs.h` e `highs-config.cmake`).
-  - **SCIP**: instale a [SCIP Optimization Suite](https://www.scipopt.org/) (fornece `scip/scip.h` e `scip-config.cmake`).
+### Details on HiGHS and SCIP (Conan vs. Manual Installation)
+- **Using Conan 2 (default workflow)**: Although not listed directly in [`conanfile.txt`](conanfile.txt), the `or-tools/9.15` package from Conan Center already installs **HiGHS** (`highs/1.12.0`) and **SCIP** (`scip/10.0.2`) as transitive dependencies, generating `highs-config.cmake` and `scip-config.cmake` in `build/Release/generators/`.
+- **Building without Conan (or with system/custom OR-Tools)**: [`CMakeLists.txt`](CMakeLists.txt) explicitly links `highs::highs` and `scip::scip` (`<Highs.h>` and `<scip/scip.h>`). If you do not use the full Conan dependency graph, install them manually and point `-DCMAKE_PREFIX_PATH` to the installation directories:
+  - **HiGHS**: build/install from [ERGO-Code/HiGHS](https://github.com/ERGO-Code/HiGHS) (provides `Highs.h` and `highs-config.cmake`).
+  - **SCIP**: install the [SCIP Optimization Suite](https://www.scipopt.org/) (provides `scip/scip.h` and `scip-config.cmake`).
 
-### NVIDIA cuOpt e Scripts Python *(Opcional)*
-- **GPU NVIDIA / CUDA**: Para execução acelerada em GPU pelo solver `CUOPT`, é necessário driver NVIDIA/CUDA compatível e `libcuopt.so` no sistema (carregada dinamicamente via `dlopen`/`LoadLibraryA`) ou uso do container oficial NVIDIA NGC (`nvcr.io/nvidia/cuopt:latest`). Sem a biblioteca, o solver recorre automaticamente ao fallback MILP (HiGHS).
-- **Scripts Python (`scripts/solve_cuopt.py`, `scripts/solve_cvxpy.py`)**: Gerenciados por [`pyproject.toml`](pyproject.toml) via **`uv`** (requer Python `>=3.14`, `cuopt-server-cu13`, `cuopt-sh-client`, `libcuopt-cu13`, `cvxpy`, `copt`).
+### NVIDIA cuOpt and Python Scripts *(Optional)*
+- **NVIDIA GPU / CUDA**: For GPU-accelerated execution by the `CUOPT` solver, a compatible NVIDIA/CUDA driver and `libcuopt.so` on the system (dynamically loaded via `dlopen`/`LoadLibraryA`) or the official NVIDIA NGC container (`nvcr.io/nvidia/cuopt:latest`) are required. Without the library, the solver automatically falls back to MILP (HiGHS).
+- **Python Scripts (`scripts/solve_cuopt.py`, `scripts/solve_cvxpy.py`)**: Managed by [`pyproject.toml`](pyproject.toml) via **`uv`** (requires Python `>=3.14`, `cuopt-server-cu13`, `cuopt-sh-client`, `libcuopt-cu13`, `cvxpy`, `copt`).
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## 🛠️ Technologies Used
 
-- **Núcleo & Solvers**: Google OR-Tools (CP-SAT), HiGHS, SCIP, NVIDIA cuOpt (C API dinâmica & MPS), `nlohmann_json`, CMake 3.20+, Ninja, Conan 2.x, `uv`, C++20 e Python 3.12+.
-- **Desktop GUI**: Qt 6 (Widgets, layouts responsivos, temas nativos KDE/Fusion e tema escuro moderno).
+- **Core & Solvers**: Google OR-Tools (CP-SAT), HiGHS, SCIP, NVIDIA cuOpt (dynamic C API & MPS), `nlohmann_json`, CMake 3.20+, Ninja, Conan 2.x, `uv`, C++20, and Python 3.12+.
+- **Desktop GUI**: Qt 6 (Widgets, responsive layouts, native KDE/Fusion themes, and modern dark theme).
 - **Web Backend**: Python 3.12, FastAPI, SQLAlchemy 2.0 (async), Alembic, PostgreSQL 16, Celery, Redis 7, PyJWT, Argon2 (`pwdlib`).
 - **Web Frontend**: React 19, TypeScript, Vite, Tailwind CSS 4, `@dnd-kit/core`, TanStack Query, Zustand, Lucide Icons.
-- **Infraestrutura & Empacotamento**: Docker / Docker Compose, MinGW-w64 (cross-compilação Windows), `uv`.
+- **Infrastructure & Packaging**: Docker / Docker Compose, MinGW-w64 (Windows cross-compilation), `uv`.
 
 ---
 
-## 📂 Estrutura do Repositório
+## 📂 Repository Structure
 
 ```text
 .
-├── CMakeLists.txt                # Build C++20 (scheduler_core, escalonador_solver_cli e GUI Qt 6)
-├── conanfile.txt                 # Dependências Conan (or-tools/9.15, nlohmann_json/3.12.0)
-├── pyproject.toml                # Dependências Python opcionais (cuOpt, CVXPY, COPT)
-├── docker-compose.yml            # Orquestração Web (PostgreSQL, Redis, Backend, Worker, Frontend, Flower)
-├── .env.example                  # Exemplo de variáveis de ambiente para a plataforma Web
-├── Doxyfile                      # Configuração do Doxygen para documentação da API C++
-├── modelo.md                     # Especificação matemática atualizada
-├── requisitos.md                 # Documento de requisitos do sistema
-├── ui.md                         # Documentação da interface gráfica Desktop Qt 6
-├── examples/                     # Cenários acadêmicos de exemplo (exemplo_instituicao.json, horario.pdf)
-├── img/                          # Ícones SVG da interface e capturas de tela
-├── profiles/                     # Perfis Conan para Windows (MSVC Release/Debug e MinGW cross)
-├── scripts/                      # Scripts de build Windows, cross-compile, cuOpt e CVXPY
-│   ├── build_windows.ps1         # Build automatizado Windows (PowerShell + MSVC + windeployqt)
-│   ├── build_windows.bat         # Build automatizado Windows (Batch + MSVC)
-│   ├── build_windows_cross.sh    # Cross-compilação Linux -> Windows x64 via Docker + MinGW-w64
-│   ├── run_cuopt_docker.sh       # Execução do modelo MPS no container NVIDIA NGC cuOpt
-│   ├── solve_cuopt.py            # Submissão de modelo MPS via NVIDIA cuOpt Python
-│   ├── solve_cvxpy.py            # Resolução de modelo MPS via CVXPY (HiGHS / cuOpt)
-│   └── windows-cross/            # Dockerfile e scripts auxiliares da cross-compilação
-├── include/                      # Headers C++20
-│   ├── model/                    # Modelos de domínio (TimeSlot, Professor, Room, Turma, Lesson, etc.)
+├── CMakeLists.txt                # C++20 build (scheduler_core, escalonador_solver_cli, and Qt 6 GUI)
+├── conanfile.txt                 # Conan dependencies (or-tools/9.15, nlohmann_json/3.12.0)
+├── pyproject.toml                # Optional Python dependencies (cuOpt, CVXPY, COPT)
+├── docker-compose.yml            # Web orchestration (PostgreSQL, Redis, Backend, Worker, Frontend, Flower)
+├── .env.example                  # Sample environment variables for the Web platform
+├── Doxyfile                      # Doxygen configuration for C++ API documentation
+├── modelo.md                     # Updated mathematical specification
+├── requisitos.md                 # System requirements document
+├── ui.md                         # Qt 6 Desktop GUI documentation
+├── examples/                     # Sample academic scenarios (exemplo_instituicao.json, horario.pdf)
+├── img/                          # UI SVG icons and screenshots
+├── profiles/                     # Conan profiles for Windows (MSVC Release/Debug and MinGW cross)
+├── scripts/                      # Windows build, cross-compile, cuOpt, and CVXPY scripts
+│   ├── build_windows.ps1         # Automated Windows build (PowerShell + MSVC + windeployqt)
+│   ├── build_windows.bat         # Automated Windows build (Batch + MSVC)
+│   ├── build_windows_cross.sh    # Linux -> Windows x64 cross-compilation via Docker + MinGW-w64
+│   ├── run_cuopt_docker.sh       # Run MPS model in the NVIDIA NGC cuOpt container
+│   ├── solve_cuopt.py            # Submit MPS model via NVIDIA cuOpt Python
+│   ├── solve_cvxpy.py            # Solve MPS model via CVXPY (HiGHS / cuOpt)
+│   └── windows-cross/            # Dockerfile and auxiliary scripts for cross-compilation
+├── include/                      # C++20 headers
+│   ├── model/                    # Domain models (TimeSlot, Professor, Room, Turma, Lesson, etc.)
 │   ├── solver/                   # Preprocessor, ScheduleSolver, MilpModel, CandidateAllocation
 │   ├── serialization/            # JsonSerialization
-│   └── ui/                       # Janela principal, visões, editores, diálogos e exportador HTML/CSV
-├── src/                          # Implementações C++20
-│   ├── main.cpp                  # Ponto de entrada GUI + CLI (--cli/--test/--verify-ui-fit)
-│   ├── cli_main.cpp              # Ponto de entrada Headless sem Qt (escalonador_solver_cli)
+│   └── ui/                       # Main window, views, editors, dialogs, and HTML/CSV exporter
+├── src/                          # C++20 implementations
+│   ├── main.cpp                  # GUI + CLI entry point (--cli/--test/--verify-ui-fit)
+│   ├── cli_main.cpp              # Headless entry point without Qt (escalonador_solver_cli)
 │   ├── model/
 │   ├── solver/                   # CpSatSolver, HighsSolver, ScipSolver, CuOptSolver, GreedyHeuristicSolver
 │   ├── serialization/
 │   └── ui/
-└── web/                          # Plataforma Web
-    ├── README.md                 # Instruções específicas do ambiente Web
-    ├── backend/                  # API FastAPI, modelos SQLAlchemy, migrações Alembic, worker Celery e testes
-    └── frontend/                 # Aplicação React 19 + TypeScript + Vite + testes Vitest
+└── web/                          # Web Platform
+    ├── README.md                 # Web environment-specific instructions
+    ├── backend/                  # FastAPI API, SQLAlchemy models, Alembic migrations, Celery worker, and tests
+    └── frontend/                 # React 19 + TypeScript + Vite application + Vitest tests
 ```
 
 ---
 
-## 🔧 Compilação e Execução — Desktop e CLI (C++)
+## 🔧 Building and Running — Desktop and CLI (C++)
 
 ### Linux
 
-1. **Instalar dependências com Conan 2:**
+1. **Install dependencies with Conan 2:**
    ```bash
    conan profile detect --force
    conan install . --build=missing -s compiler.cppstd=20
    ```
 
-2. **Configurar e compilar (GUI + CLI):**
+2. **Configure and build (GUI + CLI):**
    ```bash
    cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=build/Release/generators/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
    cmake --build build -j$(nproc)
    ```
 
-3. **Compilar apenas o CLI Headless (sem Qt 6):**
+3. **Build only the Headless CLI (without Qt 6):**
    ```bash
    cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=build/Release/generators/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_DESKTOP_GUI=OFF
    cmake --build build --target escalonador_solver_cli -j$(nproc)
    ```
 
-### Windows (Compilação Nativa — MSVC 2022 + Conan 2 + Qt 6)
+### Windows (Native Build — MSVC 2022 + Conan 2 + Qt 6)
 
-#### Opção A: Scripts Automatizados
-Execute no **Developer PowerShell for VS 2022**:
+#### Option A: Automated Scripts
+Run in **Developer PowerShell for VS 2022**:
 ```powershell
 .\scripts\build_windows.ps1 -BuildType Release -QtDir "C:\Qt\6.8.0\msvc2022_64"
 ```
-Ou via Prompt de Comando (`cmd.exe`):
+Or via Command Prompt (`cmd.exe`):
 ```cmd
 scripts\build_windows.bat Release
 ```
 
-#### Opção B: Passo a Passo Manual
+#### Option B: Manual Step-by-Step
 ```powershell
 conan install . --profile:host profiles/windows-msvc --profile:build default --build=missing
 cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=build/generators/conan_toolchain.cmake -DCMAKE_PREFIX_PATH="C:\Qt\6.8.0\msvc2022_64"
@@ -264,95 +283,95 @@ cmake --build build --config Release --parallel
 C:\Qt\6.8.0\msvc2022_64\bin\windeployqt.exe build\Release\escalonadorHorarios.exe
 ```
 
-### Windows x64 via Cross-Compilação no Linux (MinGW-w64 + Docker)
+### Windows x64 via Cross-Compilation on Linux (MinGW-w64 + Docker)
 
-Gera o pacote portável completo do Windows (executáveis `.exe` + DLLs do Qt 6) diretamente a partir do Linux:
+Generates the complete portable Windows package (`.exe` executables + Qt 6 DLLs) directly from Linux:
 ```bash
 ./scripts/build_windows_cross.sh
 ```
-Os artefatos são gerados em `dist/escalonadorHorarios-windows-x64/` e empacotados em `dist/escalonadorHorarios-windows-x64.zip`.
+Artifacts are generated in `dist/escalonadorHorarios-windows-x64/` and packaged into `dist/escalonadorHorarios-windows-x64.zip`.
 
 ---
 
-## ▶️ Uso da Aplicação Desktop e CLI
+## ▶️ Using the Desktop App and CLI
 
-### 1. Interface Gráfica (`escalonadorHorarios`)
+### 1. Graphical Interface (`escalonadorHorarios`)
 ```bash
 ./build/escalonadorHorarios
 ```
 
-### 2. Modo CLI / Teste / Benchmark (`escalonadorHorarios`)
+### 2. CLI / Test / Benchmark Mode (`escalonadorHorarios`)
 ```bash
-# Executa com o cenário acadêmico padrão:
+# Run with the default academic scenario:
 ./build/escalonadorHorarios --test
 
-# Executa um arquivo JSON escolhendo solver, tempo limite e teto de RAM:
+# Run a JSON file choosing solver, time limit, and RAM cap:
 ./build/escalonadorHorarios --cli examples/exemplo_instituicao.json --cpsat --time-limit 30 --max-memory 4096
 
-# Seletores de solver disponíveis: --cpsat | --highs | --scip | --milp | --cuopt | --greedy
-# Outras opções: --unlimited-memory, --save saida.json, --warmstart-chain, --log
+# Available solver selectors: --cpsat | --highs | --scip | --milp | --cuopt | --greedy
+# Other options: --unlimited-memory, --save saida.json, --warmstart-chain, --log
 ```
-Ao finalizar, são gerados automaticamente `grade_horarios.html` e `grade_horarios.csv` (e o JSON atualizado caso `--save` seja informado).
+Upon completion, `grade_horarios.html` and `grade_horarios.csv` are automatically generated (as well as the updated JSON if `--save` is provided).
 
-### 3. Binário Headless Dedicado (`escalonador_solver_cli`)
-Ideal para integração com servidores, pipelines e workers Celery:
+### 3. Dedicated Headless Binary (`escalonador_solver_cli`)
+Ideal for integration with servers, pipelines, and Celery workers:
 ```bash
-# Apenas valida os dados do projeto e retorna JSON de erros/avisos:
+# Validate project data only and return JSON errors/warnings:
 ./build/escalonador_solver_cli --input examples/exemplo_instituicao.json --validate-only
 
-# Otimiza emitindo progresso em JSON Lines e salva o resultado:
+# Optimize while emitting progress in JSON Lines and save the result:
 ./build/escalonador_solver_cli --input examples/exemplo_instituicao.json --output grade_escalonada.json --algorithm CP_SAT --time-limit 30 --max-memory 2048 --progress-jsonl
 ```
 
-### 4. Otimização via NVIDIA cuOpt / CVXPY (MPS)
+### 4. Optimization via NVIDIA cuOpt / CVXPY (MPS)
 ```bash
-# 1. Gere o modelo matemático em formato MPS (grade_cuopt_model.mps):
+# 1. Generate the mathematical model in MPS format (grade_cuopt_model.mps):
 ./build/escalonadorHorarios --cli --cuopt examples/exemplo_instituicao.json
 
-# 2. Resolva via Python (uv) com NVIDIA cuOpt ou CVXPY:
+# 2. Solve via Python (uv) with NVIDIA cuOpt or CVXPY:
 uv run scripts/solve_cuopt.py grade_cuopt_model.mps --time-limit 30
 uv run scripts/solve_cvxpy.py grade_cuopt_model.mps --solver HIGHS --time-limit 60
 
-# Ou usando o container oficial NVIDIA NGC cuOpt:
+# Or using the official NVIDIA NGC cuOpt container:
 ./scripts/run_cuopt_docker.sh grade_cuopt_model.mps
 ```
 
 ---
 
-## 🌐 Plataforma Web (`web/`) *Em Desenvolvimento*
+## 🌐 Web Platform (`web/`) *Under Development*
 
-### Execução Rápida com Docker Compose
+### Quick Run with Docker Compose
 ```bash
 docker compose up --build
 ```
-- **Frontend Web**: `http://localhost:5173`
-- **API FastAPI (Swagger/OpenAPI)**: `http://localhost:8000/docs`
-- **Monitoramento Celery Flower (opcional)**:
+- **Web Frontend**: `http://localhost:5173`
+- **FastAPI API (Swagger/OpenAPI)**: `http://localhost:8000/docs`
+- **Celery Flower Monitoring (optional)**:
   ```bash
   docker compose --profile monitoring up --build
   ```
-  Disponível em `http://localhost:5555`.
+  Available at `http://localhost:5555`.
 
-Para instruções de desenvolvimento local (backend FastAPI + worker Celery + frontend Vite fora do Docker), consulte [`web/README.md`](web/README.md).
+For local development instructions (FastAPI backend + Celery worker + Vite frontend outside Docker), see [`web/README.md`](web/README.md).
 
 ---
 
-## 🧪 Testes, Verificação e Documentação
+## 🧪 Tests, Verification, and Documentation
 
 ```bash
-# 1. Validação e execução rápida do solver C++:
+# 1. C++ solver validation and quick run:
 ./build/escalonadorHorarios --test
 ./build/escalonador_solver_cli --input examples/exemplo_instituicao.json --validate-only
 
-# 2. Verificação automática de responsividade offscreen da GUI Qt 6 (1024x600 e 1280x680):
+# 2. Automatic offscreen responsiveness check for the Qt 6 GUI (1024x600 and 1280x680):
 ./build/escalonadorHorarios --verify-ui-fit examples/exemplo_instituicao.json
 
-# 3. Testes do Backend Web (FastAPI + Celery + Conflict Engine):
+# 3. Web Backend tests (FastAPI + Celery + Conflict Engine):
 cd web/backend && uv run pytest
 
-# 4. Testes e verificação de tipos do Frontend Web (React + Vitest):
+# 4. Web Frontend tests and type checking (React + Vitest):
 cd web/frontend && npm test && npm run typecheck
 
-# 5. Geração da documentação HTML da API C++ (opcional, requer Doxygen):
+# 5. C++ HTML API documentation generation (optional, requires Doxygen):
 doxygen Doxyfile
 ```
