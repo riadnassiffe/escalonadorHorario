@@ -114,7 +114,7 @@ void ModernTheme::setThemeMode(QApplication& app, ThemeMode mode) {
  * @return QString com o código QSS do tema escuro.
  */
 static QString getDarkStyleSheet() {
-    return QString(R"(
+    QString qss = QString(R"(
         QWidget {
             background-color: #0f172a;
             color: #f8fafc;
@@ -189,7 +189,7 @@ static QString getDarkStyleSheet() {
             padding: 4px;
         }
 
-        QFrame#kpiBannerCard QLabel {
+        QFrame#kpiBannerCard QWidget, QFrame#kpiBannerCard QLabel {
             background-color: transparent;
         }
 
@@ -320,17 +320,14 @@ static QString getDarkStyleSheet() {
             border-bottom-right-radius: 5px;
         }
 
-        QComboBox::down-arrow {
-            width: 0;
-            height: 0;
-            border-left: 4px solid transparent;
-            border-right: 4px solid transparent;
-            border-top: 5px solid #94a3b8;
-            margin: auto;
+        QComboBox::drop-down:hover {
+            background-color: #334155;
         }
 
-        QComboBox::down-arrow:hover {
-            border-top-color: #38bdf8;
+        QComboBox::down-arrow {
+            image: url("__CHEVRON_DOWN__");
+            width: 12px;
+            height: 12px;
         }
 
         QComboBox QAbstractItemView {
@@ -471,6 +468,9 @@ static QString getDarkStyleSheet() {
             font-size: 12px;
         }
     )");
+    const QString chevron_path = QDir::fromNativeSeparators(ModernTheme::iconPath("chevron_down"));
+    qss.replace("__CHEVRON_DOWN__", chevron_path);
+    return qss;
 }
 
 /**
@@ -531,7 +531,7 @@ QString ModernTheme::getStyleSheet(ThemeMode mode) {
             padding: 4px;
         }
 
-        QFrame#kpiBannerCard QLabel {
+        QFrame#kpiBannerCard QWidget, QFrame#kpiBannerCard QLabel {
             background-color: transparent;
         }
 

@@ -44,13 +44,13 @@ void TimetableView::setupUi() {
     // Barra superior responsiva de seleção, filtros e ações
     auto* top_bar = new QWidget(this);
     top_bar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-    auto* top_panel = new FlowLayout(top_bar, 0, 8, 6);
+    auto* top_panel = new FlowLayout(top_bar, 0, 6, 6);
 
     auto make_field = [top_bar](QLabel* lbl, QWidget* field) {
         auto* box = new QWidget(top_bar);
         auto* lay = new QHBoxLayout(box);
         lay->setContentsMargins(0, 0, 0, 0);
-        lay->setSpacing(6);
+        lay->setSpacing(5);
         lay->addWidget(lbl);
         lay->addWidget(field);
         return box;
@@ -64,15 +64,15 @@ void TimetableView::setupUi() {
     combo_view_type_->addItem(ModernTheme::icon("professor"), "Por Professor", 1);
     combo_view_type_->addItem(ModernTheme::icon("room"), "Por Sala", 2);
     combo_view_type_->addItem(ModernTheme::icon("calendar"), "Todas as Disciplinas e Turmas", 3);
-    makeComboResponsive(combo_view_type_, 12, 130);
-    combo_view_type_->setMaximumWidth(210);
+    makeComboResponsive(combo_view_type_, 11, 125);
+    combo_view_type_->setMaximumWidth(185);
     top_panel->addWidget(make_field(lbl_mode, combo_view_type_));
 
     lbl_entity_ = new QLabel("Selecionar Alvo:", top_bar);
     lbl_entity_->setStyleSheet("font-weight: bold; color: palette(highlight);");
 
     combo_target_ = new QComboBox(top_bar);
-    makeComboResponsive(combo_target_, 15, 150);
+    makeComboResponsive(combo_target_, 18, 195);
     combo_target_->setMaximumWidth(280);
     top_panel->addWidget(make_field(lbl_entity_, combo_target_));
 
@@ -83,8 +83,8 @@ void TimetableView::setupUi() {
     combo_semestre_filtro_->addItem("Todos os Semestres (Geral)", 0);
     combo_semestre_filtro_->addItem("1º Semestre", 1);
     combo_semestre_filtro_->addItem("2º Semestre", 2);
-    makeComboResponsive(combo_semestre_filtro_, 13, 130);
-    combo_semestre_filtro_->setMaximumWidth(210);
+    makeComboResponsive(combo_semestre_filtro_, 20, 200);
+    combo_semestre_filtro_->setMaximumWidth(235);
     top_panel->addWidget(make_field(lbl_semestre, combo_semestre_filtro_));
 
     btn_toggle_orientation_ = new QPushButton(ModernTheme::icon("calendar"), "Grade: Horário × Dia", top_bar);
@@ -92,18 +92,6 @@ void TimetableView::setupUi() {
     btn_toggle_orientation_->setCursor(Qt::PointingHandCursor);
     btn_toggle_orientation_->setToolTip("Alterna a visualização da grade semanal entre Horário por Dia (linhas = horários, colunas = dias) e Dia por Horário (linhas = dias, colunas = horários)");
     top_panel->addWidget(btn_toggle_orientation_);
-
-    btn_swap_lesson_ = new QPushButton(ModernTheme::icon("swap"), "Trocar Aulas (Swap)...", top_bar);
-    btn_swap_lesson_->setObjectName("btnSecondary");
-    btn_swap_lesson_->setCursor(Qt::PointingHandCursor);
-    btn_swap_lesson_->setToolTip("Permuta os horários entre a aula selecionada e outra aula da grade semanal");
-    top_panel->addWidget(btn_swap_lesson_);
-
-    btn_add_lesson_ = new QPushButton(ModernTheme::icon("add"), "Alocar Disciplina...", top_bar);
-    btn_add_lesson_->setObjectName("btnPrimary");
-    btn_add_lesson_->setCursor(Qt::PointingHandCursor);
-    btn_add_lesson_->setToolTip("Adiciona uma ocorrência de disciplina manualmente na grade semanal");
-    top_panel->addWidget(btn_add_lesson_);
 
     btn_clear_timetable_ = new QPushButton(ModernTheme::icon("delete"), "Limpar Grade...", top_bar);
     btn_clear_timetable_->setObjectName("btnSecondary");
@@ -116,14 +104,17 @@ void TimetableView::setupUi() {
     // Barra secundária de informações do alvo e busca rápida
     auto* sub_bar = new QWidget(this);
     sub_bar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-    auto* sub_panel = new FlowLayout(sub_bar, 0, 8, 4);
+    auto* sub_panel = new QHBoxLayout(sub_bar);
+    sub_panel->setContentsMargins(0, 0, 0, 0);
+    sub_panel->setSpacing(8);
 
     lbl_info_banner_ = new QLabel(sub_bar);
     lbl_info_banner_->setObjectName("lblInfoBanner");
     lbl_info_banner_->setWordWrap(true);
-    lbl_info_banner_->setMinimumWidth(160);
+    lbl_info_banner_->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
+    lbl_info_banner_->setMinimumWidth(140);
     lbl_info_banner_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    sub_panel->addWidget(lbl_info_banner_);
+    sub_panel->addWidget(lbl_info_banner_, 1);
 
     btn_clear_selection_ = new QPushButton("✕ Limpar seleção", sub_bar);
     btn_clear_selection_->setObjectName("btnSecondary");
@@ -141,8 +132,8 @@ void TimetableView::setupUi() {
     search_lesson_->addAction(ModernTheme::icon("search"), QLineEdit::LeadingPosition);
     search_lesson_->setPlaceholderText("Destacar aula/prof/sala...");
     search_lesson_->setClearButtonEnabled(true);
-    search_lesson_->setMinimumWidth(140);
-    search_lesson_->setMaximumWidth(220);
+    search_lesson_->setMinimumWidth(225);
+    search_lesson_->setMaximumWidth(280);
     search_lesson_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     search_lesson_->setToolTip("Digite para localizar e destacar aulas na grade semanal");
     sub_panel->addWidget(search_lesson_);
@@ -219,12 +210,6 @@ void TimetableView::setupUi() {
             this, &TimetableView::onSearchLessonChanged);
     connect(btn_toggle_orientation_, &QPushButton::clicked,
             this, &TimetableView::onToggleGridOrientation);
-    connect(btn_swap_lesson_, &QPushButton::clicked, this, [this]() {
-        trocarAulaManual(selected_aula_id_);
-    });
-    connect(btn_add_lesson_, &QPushButton::clicked, this, [this]() {
-        alocarAulaManual(-1, -1);
-    });
     connect(btn_clear_timetable_, &QPushButton::clicked, this, &TimetableView::limparGradeCompleta);
 
     populateTargetCombo();
@@ -1177,8 +1162,6 @@ void TimetableView::onSearchLessonChanged(const QString& query) {
  */
 void TimetableView::setReadOnlyMode(bool read_only) {
     read_only_mode_ = read_only;
-    if (btn_swap_lesson_) btn_swap_lesson_->setEnabled(!read_only);
-    if (btn_add_lesson_) btn_add_lesson_->setEnabled(!read_only);
     if (btn_clear_timetable_) btn_clear_timetable_->setEnabled(!read_only);
     if (table_) {
         table_->setAcceptDrops(!read_only);

@@ -43,6 +43,12 @@ namespace scheduler::ui {
 
 namespace {
 
+QString escapeTabTitle(const QString& text) {
+    QString escaped = text;
+    escaped.replace('&', "&&");
+    return escaped;
+}
+
 QString formatHorasMin(int minutos) {
     const int safe = std::max(0, minutos);
     return QString("%1h%2").arg(safe / 60).arg(safe % 60, 2, 10, QChar('0'));
@@ -165,13 +171,13 @@ void MainWindow::setupUi() {
     config_widget_ = new ConfigWidget(this);
     mutating_widgets_.append(config_widget_);
 
-    tab_widget_->addTab(timetable_view_, ModernTheme::icon("calendar"), tr("Weekly Schedule"));
-    tab_widget_->addTab(createProfessoresTab(), ModernTheme::icon("professor"), tr("Professors"));
-    tab_widget_->addTab(createTurmasTab(), ModernTheme::icon("turma"), tr("Classes & Schedules"));
-    tab_widget_->addTab(createSalasTab(), ModernTheme::icon("room"), tr("Rooms & Labs"));
-    tab_widget_->addTab(createDisciplinasTab(), ModernTheme::icon("disciplina"), tr("Subjects"));
-    tab_widget_->addTab(config_widget_, ModernTheme::icon("settings"), tr("Optimization Parameters"));
-    tab_widget_->addTab(createLogsTab(), ModernTheme::icon("logs"), tr("Diagnostics & Logs"));
+    tab_widget_->addTab(timetable_view_, ModernTheme::icon("calendar"), escapeTabTitle(tr("Weekly Schedule")));
+    tab_widget_->addTab(createProfessoresTab(), ModernTheme::icon("professor"), escapeTabTitle(tr("Professors")));
+    tab_widget_->addTab(createTurmasTab(), ModernTheme::icon("turma"), escapeTabTitle(tr("Classes & Schedules")));
+    tab_widget_->addTab(createSalasTab(), ModernTheme::icon("room"), escapeTabTitle(tr("Rooms & Labs")));
+    tab_widget_->addTab(createDisciplinasTab(), ModernTheme::icon("disciplina"), escapeTabTitle(tr("Subjects")));
+    tab_widget_->addTab(config_widget_, ModernTheme::icon("settings"), escapeTabTitle(tr("Optimization Parameters")));
+    tab_widget_->addTab(createLogsTab(), ModernTheme::icon("logs"), escapeTabTitle(tr("Diagnostics & Logs")));
 
     main_layout->addWidget(tab_widget_);
     setCentralWidget(central_widget);
@@ -434,11 +440,11 @@ void MainWindow::updateKpiBannerTheme() {
     if (ModernTheme::isDarkTheme()) {
         kpi_banner_card_->setStyleSheet(
             "QFrame#kpiBannerCard { background-color: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 4px; }"
-            "QFrame#kpiBannerCard QLabel { background-color: transparent; }");
+            "QFrame#kpiBannerCard QWidget, QFrame#kpiBannerCard QLabel { background-color: transparent; }");
     } else {
         kpi_banner_card_->setStyleSheet(
             "QFrame#kpiBannerCard { background-color: palette(base); border: 1px solid palette(mid); border-radius: 8px; padding: 4px; }"
-            "QFrame#kpiBannerCard QLabel { background-color: transparent; }");
+            "QFrame#kpiBannerCard QWidget, QFrame#kpiBannerCard QLabel { background-color: transparent; }");
     }
 }
 
@@ -551,13 +557,13 @@ void MainWindow::retranslateUi() {
     if (btn_export_csv_) btn_export_csv_->setText(tr("Export CSV"));
 
     if (tab_widget_ && tab_widget_->count() >= 7) {
-        tab_widget_->setTabText(0, tr("Weekly Schedule"));
-        tab_widget_->setTabText(1, tr("Professors"));
-        tab_widget_->setTabText(2, tr("Classes & Schedules"));
-        tab_widget_->setTabText(3, tr("Rooms & Labs"));
-        tab_widget_->setTabText(4, tr("Subjects"));
-        tab_widget_->setTabText(5, tr("Optimization Parameters"));
-        tab_widget_->setTabText(6, tr("Diagnostics & Logs"));
+        tab_widget_->setTabText(0, escapeTabTitle(tr("Weekly Schedule")));
+        tab_widget_->setTabText(1, escapeTabTitle(tr("Professors")));
+        tab_widget_->setTabText(2, escapeTabTitle(tr("Classes & Schedules")));
+        tab_widget_->setTabText(3, escapeTabTitle(tr("Rooms & Labs")));
+        tab_widget_->setTabText(4, escapeTabTitle(tr("Subjects")));
+        tab_widget_->setTabText(5, escapeTabTitle(tr("Optimization Parameters")));
+        tab_widget_->setTabText(6, escapeTabTitle(tr("Diagnostics & Logs")));
     }
 
     if (lbl_kpi_status_title_) lbl_kpi_status_title_->setText(tr("Solver Status"));

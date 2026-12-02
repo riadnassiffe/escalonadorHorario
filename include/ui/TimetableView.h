@@ -222,8 +222,6 @@ private:
     QLabel* lbl_search_count_{nullptr};
     TimetableGridWidget* table_{nullptr};
     QPushButton* btn_toggle_orientation_{nullptr};
-    QPushButton* btn_swap_lesson_{nullptr};
-    QPushButton* btn_add_lesson_{nullptr};
     QPushButton* btn_clear_timetable_{nullptr};
 
     bool transpose_grid_{false};
