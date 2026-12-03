@@ -21,7 +21,9 @@ QString ModernTheme::iconPath(const QString& filename) {
         "img",
         "../img",
         QCoreApplication::applicationDirPath() + "/img",
-        QCoreApplication::applicationDirPath() + "/../img"
+        QCoreApplication::applicationDirPath() + "/../img",
+        QCoreApplication::applicationDirPath() + "/../share/escalonadorHorarios/img",
+        QStringLiteral("/usr/share/escalonadorHorarios/img")
     };
     for (const auto& dir : search_dirs) {
         QString candidate = QDir(dir).filePath(file);

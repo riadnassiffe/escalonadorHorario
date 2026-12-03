@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Escalonador de Horários
+GenericName=School Timetable Scheduler
+GenericName[pt_BR]=Escalonador de Horários Escolares
+Comment=School and university timetable generator and optimizer
+Comment[pt_BR]=Gerador e otimizador de grades horárias escolares e universitárias
+Exec=escalonadorHorarios %f
+Icon=escalonadorHorarios
+Terminal=false
+Categories=Education;Office;Qt;
+StartupWMClass=escalonadorHorarios

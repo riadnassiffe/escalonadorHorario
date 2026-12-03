@@ -196,7 +196,9 @@ sudo dnf install -y postgresql-server redis nodejs npm
 ├── scripts/                      # Scripts de build Windows, cross-compile, cuOpt e CVXPY
 │   ├── build_windows.ps1         # Build automatizado Windows (PowerShell + MSVC + windeployqt)
 │   ├── build_windows.bat         # Build automatizado Windows (Batch + MSVC)
+│   ├── build_linux_packages.sh   # Empacotamento Linux x64 (.AppImage, .tar.gz, .deb) via Docker + Conan
 │   ├── build_windows_cross.sh    # Cross-compilação Linux -> Windows x64 via Docker + MinGW-w64
+│   ├── linux-pkg/                # Dockerfile e scripts auxiliares do empacotamento Linux
 │   ├── run_cuopt_docker.sh       # Execução do modelo MPS no container NVIDIA NGC cuOpt
 │   ├── solve_cuopt.py            # Submissão de modelo MPS via NVIDIA cuOpt Python
 │   ├── solve_cvxpy.py            # Resolução de modelo MPS via CVXPY (HiGHS / cuOpt)
@@ -242,6 +244,27 @@ sudo dnf install -y postgresql-server redis nodejs npm
    cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=build/Release/generators/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_DESKTOP_GUI=OFF
    cmake --build build --target escalonador_solver_cli -j$(nproc)
    ```
+
+### Pacotes Linux para Download (`.AppImage`, `.tar.gz` portátil e `.deb`)
+
+Gera os três formatos distribuíveis para Linux x86_64 a partir de uma base Ubuntu 24.04 (Docker + Conan 2 + Qt 6):
+```bash
+./scripts/build_linux_packages.sh
+```
+Também é possível gerar formatos específicos:
+```bash
+./scripts/build_linux_packages.sh appimage tarball
+./scripts/build_linux_packages.sh deb
+```
+Os artefatos são gerados em `dist/`:
+- `dist/escalonadorHorarios-linux-x86_64.AppImage` — executável único compatível com múltiplas distribuições.
+- `dist/escalonadorHorarios-linux-x86_64.tar.gz` (e `dist/escalonadorHorarios-linux-x86_64/`) — pacote portátil com bibliotecas e plugins Qt 6 incluídos.
+- `dist/escalonador-horarios_1.0.0_amd64.deb` — pacote Debian/Ubuntu para instalação via `apt`/`dpkg`.
+
+Para gerar apenas o `.deb` localmente após compilar o projeto em `build/`:
+```bash
+(cd build && cpack -G DEB)
+```
 
 ### Windows (Compilação Nativa — MSVC 2022 + Conan 2 + Qt 6)
 

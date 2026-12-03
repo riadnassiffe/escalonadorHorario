@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(escalonadorHorarios LANGUAGES CXX)
+project(escalonadorHorarios VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -190,3 +190,58 @@ if(BUILD_DESKTOP_GUI)
         Qt6::Widgets
     )
 endif()
+
+include(GNUInstallDirs)
+
+install(TARGETS escalonador_solver_cli
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+)
+
+if(BUILD_DESKTOP_GUI)
+    install(TARGETS escalonadorHorarios
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    )
+
+    file(GLOB APP_SVG_ICONS "${CMAKE_CURRENT_SOURCE_DIR}/img/*.svg")
+    install(FILES ${APP_SVG_ICONS}
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/escalonadorHorarios/img"
+    )
+
+    file(GLOB APP_EXAMPLES "${CMAKE_CURRENT_SOURCE_DIR}/examples/*.json")
+    install(FILES ${APP_EXAMPLES}
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/escalonadorHorarios/examples"
+    )
+
+    if(UNIX AND NOT APPLE)
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/escalonadorHorarios.desktop"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
+        )
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/img/app_icon.svg"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+            RENAME "escalonadorHorarios.svg"
+        )
+    endif()
+endif()
+
+set(CPACK_PACKAGE_NAME "escalonador-horarios")
+set(CPACK_PACKAGE_VENDOR "Ríad M. Nassiffe")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Gerador e otimizador de grades horárias escolares e universitárias")
+set(CPACK_PACKAGE_DESCRIPTION "Sistema completo de geração, edição e otimização de grades horárias escolares e universitárias com núcleo C++20 (OR-Tools CP-SAT, HiGHS, SCIP e heurística gulosa) e interface Qt 6.")
+set(CPACK_STRIP_FILES ON)
+
+if(UNIX AND NOT APPLE)
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+    set(CPACK_GENERATOR "DEB;TGZ")
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Ríad M. Nassiffe <riad.nassiffe@gmail.com>")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "education")
+    set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    if(BUILD_DESKTOP_GUI)
+        set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6svg6 | qt6-svg-plugins")
+        set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland")
+    endif()
+endif()
+
+include(CPack)

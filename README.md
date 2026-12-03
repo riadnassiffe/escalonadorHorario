@@ -23,7 +23,7 @@ flowchart LR
 - [Desktop UI (`ui.md`)](ui.md) — Defines the desktop GUI.
 - [Web Platform (`web/README.md`)](web/README.md) — Gives instructions to implement the web version.
 
-Note: I initially wrote these documents and updated them with AI during the planning stage.
+Note: I initially wrote these documents and updated them with AI during the planning stage and in the end asked to the Antigravity CLI to implement.
 
 ---
 
@@ -31,9 +31,9 @@ Note: I initially wrote these documents and updated them with AI during the plan
 
 | Main Window and Weekly Schedule | Optimization and Solvers Dialog |
 | :---: | :---: |
-| ![Main Window](kde_mainwindow.png) | ![Optimization Dialog](kde_optimize_dialog.png) |
+| ![Main Window](img/kde_mainwindow.png) | ![Optimization Dialog](img/kde_optimize_dialog.png) |
 | **Teacher Editor** | **Class and Teaching Slots Editor** |
-| ![Teacher Editor](kde_prof_dialog.png) | ![Class Editor](kde_turma_dialog.png) |
+| ![Teacher Editor](img/kde_prof_dialog.png) | ![Class Editor](img/kde_turma_dialog.png) |
 
 ---
 
@@ -69,6 +69,7 @@ Note: I initially wrote these documents and updated them with AI during the plan
 
 6. **Multi-Criteria Objective Function (7 Criteria) and Warm Start**
    $$\min Z = \lambda\_J\\, J\_{min} + \lambda\_D\\, D\_{prof} + \lambda\_P\\, P\_{hora} + \lambda\_W\\, W + 10\\,\lambda\_T\\, T\_{prof} + \lambda\_G\\, J\_{G,min} - 50\\,\lambda\_C\\, C\_{consec}$$
+   
    - $J\_{min}$ (`lambda_janelas`, default `8`): Teacher idle gaps in actual minutes (weighted by $\alpha\_p$).
    - $D\_{prof}$ (`lambda_dias`, default `5`): Concentration of lessons into fewer on-site days.
    - $P\_{hora}$ (`lambda_preferencias`, default `3`): Adherence to preferred time ranges.
@@ -198,7 +199,9 @@ sudo dnf install -y postgresql-server redis nodejs npm
 ├── scripts/                      # Windows build, cross-compile, cuOpt, and CVXPY scripts
 │   ├── build_windows.ps1         # Automated Windows build (PowerShell + MSVC + windeployqt)
 │   ├── build_windows.bat         # Automated Windows build (Batch + MSVC)
+│   ├── build_linux_packages.sh   # Linux x64 packaging (.AppImage, .tar.gz, .deb) via Docker + Conan
 │   ├── build_windows_cross.sh    # Linux -> Windows x64 cross-compilation via Docker + MinGW-w64
+│   ├── linux-pkg/                # Dockerfile and auxiliary scripts for Linux packaging
 │   ├── run_cuopt_docker.sh       # Run MPS model in the NVIDIA NGC cuOpt container
 │   ├── solve_cuopt.py            # Submit MPS model via NVIDIA cuOpt Python
 │   ├── solve_cvxpy.py            # Solve MPS model via CVXPY (HiGHS / cuOpt)
@@ -244,6 +247,27 @@ sudo dnf install -y postgresql-server redis nodejs npm
    cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE=build/Release/generators/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_DESKTOP_GUI=OFF
    cmake --build build --target escalonador_solver_cli -j$(nproc)
    ```
+
+### Linux Downloadable Packages (`.AppImage`, portable `.tar.gz`, and `.deb`)
+
+Generates all three distributable Linux x86_64 formats from an Ubuntu 24.04 base (Docker + Conan 2 + Qt 6):
+```bash
+./scripts/build_linux_packages.sh
+```
+You can also build specific formats only:
+```bash
+./scripts/build_linux_packages.sh appimage tarball
+./scripts/build_linux_packages.sh deb
+```
+Artifacts are generated in `dist/`:
+- `dist/escalonadorHorarios-linux-x86_64.AppImage` — single-file executable compatible across distributions.
+- `dist/escalonadorHorarios-linux-x86_64.tar.gz` (and `dist/escalonadorHorarios-linux-x86_64/`) — portable bundle with Qt 6 libraries and plugins included.
+- `dist/escalonador-horarios_1.0.0_amd64.deb` — Debian/Ubuntu package for installation via `apt`/`dpkg`.
+
+To generate only the `.deb` locally after compiling into `build/`:
+```bash
+(cd build && cpack -G DEB)
+```
 
 ### Windows (Native Build — MSVC 2022 + Conan 2 + Qt 6)
 

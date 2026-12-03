@@ -9,4 +9,5 @@ html/
 __pycache__/
 CMakeUserPresets.json
 build-win-mingw/
+build-linux-pkg/
 dist/
