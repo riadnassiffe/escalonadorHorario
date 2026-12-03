@@ -249,19 +249,19 @@ sudo dnf install -y postgresql-server redis nodejs npm
 
 Gera os três formatos distribuíveis para Linux x86_64 a partir de uma base Ubuntu 24.04 (Docker + Conan 2 + Qt 6):
 ```bash
-./scripts/build_linux_packages.sh
+./scripts/build_linux_packages.sh --version 0.9
 ```
-Também é possível gerar formatos específicos:
+Também é possível gerar formatos específicos (ou omitir `--version` para usar o padrão do CMake):
 ```bash
-./scripts/build_linux_packages.sh appimage tarball
-./scripts/build_linux_packages.sh deb
+./scripts/build_linux_packages.sh --version 0.9 appimage tarball
+./scripts/build_linux_packages.sh -v 0.9 deb
 ```
 Os artefatos são gerados em `dist/`:
 - `dist/escalonadorHorarios-linux-x86_64.AppImage` — executável único compatível com múltiplas distribuições.
 - `dist/escalonadorHorarios-linux-x86_64.tar.gz` (e `dist/escalonadorHorarios-linux-x86_64/`) — pacote portátil com bibliotecas e plugins Qt 6 incluídos.
-- `dist/escalonador-horarios_1.0.0_amd64.deb` — pacote Debian/Ubuntu para instalação via `apt`/`dpkg`.
+- `dist/escalonador-horarios_<versão>_amd64.deb` — pacote Debian/Ubuntu para instalação via `apt`/`dpkg`.
 
-Para gerar apenas o `.deb` localmente após compilar o projeto em `build/`:
+Para gerar apenas o `.deb` localmente após configurar/compilar o projeto em `build/` (passando `-DAPP_VERSION=<versão>` ao CMake se desejar):
 ```bash
 (cd build && cpack -G DEB)
 ```

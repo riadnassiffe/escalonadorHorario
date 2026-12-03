@@ -5,6 +5,7 @@
     },
     "include": [
         "build/Release/generators/CMakePresets.json",
-        "build-win-mingw/conan/build/Release/generators/CMakePresets.json"
+        "build-win-mingw/conan/build/Release/generators/CMakePresets.json",
+        "build-linux-pkg/conan/build/Release/generators/CMakePresets.json"
     ]
 }

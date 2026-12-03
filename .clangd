@@ -1,0 +1,10 @@
+CompileFlags:
+  CompilationDatabase: build
+
+Index:
+  Background: Build
+
+InlayHints:
+  Enabled: true
+  ParameterNames: true
+  DeducedTypes: true

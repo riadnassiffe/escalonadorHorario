@@ -558,7 +558,11 @@ int main(int argc, char* argv[]) {
     app.setApplicationName("EscalonadoEscalonador_de_horario");
     //app.setApplicationDisplayName("Escalonador Inteligente de Horários");
     app.setOrganizationName("EscalonadoEscalonador_de_horario");
-    app.setApplicationVersion("1.0.0");
+#ifdef APP_VERSION
+    app.setApplicationVersion(QStringLiteral(APP_VERSION));
+#else
+    app.setApplicationVersion(QStringLiteral("1.0.0"));
+#endif
 
     scheduler::ui::TranslationManager::instance().initialize(app, QString::fromStdString(cli_lang));
 

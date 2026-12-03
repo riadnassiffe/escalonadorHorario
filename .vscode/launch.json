@@ -1,0 +1,45 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug GUI (escalonadorHorarios)",
+            "type": "gdb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-debug/escalonadorHorarios",
+            "arguments": "",
+            "cwd": "${workspaceFolder}",
+            "gdb": "gdb",
+            "preLaunchTask": "CMake: Build Debug Symbols (All)"
+        },
+        {
+            "name": "Debug GUI --test (CLI Benchmark)",
+            "type": "gdb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-debug/escalonadorHorarios",
+            "arguments": "--test",
+            "cwd": "${workspaceFolder}",
+            "gdb": "gdb",
+            "preLaunchTask": "CMake: Build Debug Symbols (All)"
+        },
+        {
+            "name": "Debug Solver CLI (validate-only)",
+            "type": "gdb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-debug/escalonador_solver_cli",
+            "arguments": "--input examples/exemplo_instituicao.json --validate-only",
+            "cwd": "${workspaceFolder}",
+            "gdb": "gdb",
+            "preLaunchTask": "CMake: Build Debug Symbols (All)"
+        },
+        {
+            "name": "Debug Solver CLI (CP-SAT 30s)",
+            "type": "gdb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-debug/escalonador_solver_cli",
+            "arguments": "--input examples/exemplo_instituicao.json --output build-debug/debug_out.json --algorithm CP_SAT --time-limit 30 --progress-jsonl",
+            "cwd": "${workspaceFolder}",
+            "gdb": "gdb",
+            "preLaunchTask": "CMake: Build Debug Symbols (All)"
+        }
+    ]
+}

@@ -11,3 +11,5 @@ CMakeUserPresets.json
 build-win-mingw/
 build-linux-pkg/
 dist/
+build-debug/
+.cache/

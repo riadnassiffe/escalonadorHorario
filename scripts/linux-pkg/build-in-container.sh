@@ -9,6 +9,7 @@ DIST="$SRC/dist"
 APPDIR="$BUILD/AppDir"
 JOBS="${JOBS:-$(nproc)}"
 TARGETS="${TARGETS:-all}"
+APP_VERSION="${APP_VERSION:-}"
 
 want_target() {
     local t="$1"
@@ -37,13 +38,18 @@ conan install . \
 TOOLCHAIN="$(find "$BUILD/conan" -name conan_toolchain.cmake | head -1)"
 echo "Toolchain: $TOOLCHAIN"
 
-echo "==> [2/5] Configuração e compilação CMake"
+echo "==> [2/5] Configuração e compilação CMake${APP_VERSION:+ (versão $APP_VERSION)}"
 rm -rf "$BUILD/app/CMakeCache.txt" "$BUILD/app/CMakeFiles"
+CMAKE_EXTRA_ARGS=()
+if [ -n "$APP_VERSION" ]; then
+    CMAKE_EXTRA_ARGS+=("-DAPP_VERSION=$APP_VERSION")
+fi
 cmake -S "$SRC" -B "$BUILD/app" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
     -DCMAKE_BUILD_TYPE=Release \
     -DBUILD_DESKTOP_GUI=ON \
-    -DCMAKE_INSTALL_PREFIX=/usr
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    ${CMAKE_EXTRA_ARGS[@]+"${CMAKE_EXTRA_ARGS[@]}"}
 cmake --build "$BUILD/app" -j "$JOBS"
 
 if want_target deb; then

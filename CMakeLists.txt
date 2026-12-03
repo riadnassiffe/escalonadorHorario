@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(escalonadorHorarios VERSION 1.0.0 LANGUAGES CXX)
+set(APP_VERSION "1.0.0" CACHE STRING "Application and package version (e.g. 0.9 or 1.0.0)")
+string(REGEX MATCH "^[0-9]+(\\.[0-9]+)*" _PROJECT_NUMERIC_VERSION "${APP_VERSION}")
+if(NOT _PROJECT_NUMERIC_VERSION)
+    message(FATAL_ERROR "APP_VERSION ('${APP_VERSION}') must start with a numeric version (e.g. 0.9 or 1.0.0)")
+endif()
+project(escalonadorHorarios VERSION ${_PROJECT_NUMERIC_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -189,6 +194,9 @@ if(BUILD_DESKTOP_GUI)
         Qt6::Gui
         Qt6::Widgets
     )
+    target_compile_definitions(escalonadorHorarios PRIVATE
+        APP_VERSION="${APP_VERSION}"
+    )
 endif()
 
 include(GNUInstallDirs)
@@ -225,7 +233,7 @@ endif()
 
 set(CPACK_PACKAGE_NAME "escalonador-horarios")
 set(CPACK_PACKAGE_VENDOR "Ríad M. Nassiffe")
-set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_VERSION "${APP_VERSION}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Gerador e otimizador de grades horárias escolares e universitárias")
 set(CPACK_PACKAGE_DESCRIPTION "Sistema completo de geração, edição e otimização de grades horárias escolares e universitárias com núcleo C++20 (OR-Tools CP-SAT, HiGHS, SCIP e heurística gulosa) e interface Qt 6.")
 set(CPACK_STRIP_FILES ON)
@@ -237,10 +245,16 @@ if(UNIX AND NOT APPLE)
     set(CPACK_DEBIAN_PACKAGE_SECTION "education")
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
     set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
-    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    # Evita travar nos nomes t64 do Ubuntu 24.04 (libqt6widgets6t64 / libqt6gui6t64),
+    # incompatíveis com Ubuntu 26.04+ onde os pacotes voltaram a se chamar libqt6widgets6 / libqt6gui6.
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
     if(BUILD_DESKTOP_GUI)
-        set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6svg6 | qt6-svg-plugins")
+        set(CPACK_DEBIAN_PACKAGE_DEPENDS
+            "libc6 (>= 2.38), libgcc-s1 (>= 7), libstdc++6 (>= 13.1), libqt6core6t64 (>= 6.4.0) | libqt6core6 (>= 6.4.0), libqt6gui6 (>= 6.4.0) | libqt6gui6t64 (>= 6.4.0), libqt6widgets6 (>= 6.3.0) | libqt6widgets6t64 (>= 6.3.0), libqt6svg6 | qt6-svg-plugins"
+        )
         set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland")
+    else()
+        set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc6 (>= 2.38), libgcc-s1 (>= 7), libstdc++6 (>= 13.1)")
     endif()
 endif()
 
